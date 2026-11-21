@@ -7,6 +7,8 @@ source of truth for both (`CLAUDE.md` just imports it). **Ask before adding scop
 
 ## Session workflow and progress tracking
 - At the start of every session, read this file before doing any other project work.
+- Consult [the hackathon rules reference](docs/hackathon-rules.md) before changes affecting
+  AI integration, data handling, supported platforms or submission requirements.
 - Check Git status and the milestones below before editing; preserve unrelated local changes.
 - Work on `main` by default. Direct commits and pushes to `main` are allowed by the project owner;
   a separate branch and pull request are optional unless explicitly requested.
@@ -21,7 +23,8 @@ source of truth for both (`CLAUDE.md` just imports it). **Ask before adding scop
 - AI runs through **Firebase AI Logic** at runtime with **hybrid inference**
   (Gemini Nano on-device in Chrome when available, cloud Gemini fallback).
 - **Firebase App Check** required (debug tokens OK for the submission).
-- **Public** GitHub repo with **Apache 2.0** license. The repo is private until submission:
+- **Public** GitHub repo with an open-source license (Apache preferred; this project uses
+  **Apache 2.0**). The repo is private until submission:
   make it public before the deadline (`gh repo edit --visibility public --accept-visibility-change-consequences`).
 - No API keys, tokens or secrets committed.
 - No third-party logos or trademarks in the UI (no Garmin/Google/Vite/Vue logos).
@@ -111,6 +114,14 @@ Keep this checklist up to date as milestones are completed.
   demo city (Amsterdam proposed), not the real location.
 - Remaining for Milestone 2: demo data loader in the app, today's planned session, weather,
   check-in UI, on-device warm-up.
+
+### 2026-11-21 — Hackathon rules reference
+- [x] Added `docs/hackathon-rules.md`, a source-linked summary of the official Devpost rules
+  and requirements, with the review date and a separate demo-data interpretation.
+- [x] Linked the reference from the session workflow and clarified that Apache is preferred by
+  the hackathon, while Apache 2.0 is this project's license choice.
+- Validation: compared the summary with the official pages, checked the local Markdown links,
+  and ran `git diff --check`. No application code changed; MVP milestones are unchanged.
 
 ## Gotchas learned
 - **Env files:** Firebase web config goes in `.env.local`. The App Check debug token goes **only** in
