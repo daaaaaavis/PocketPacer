@@ -63,4 +63,44 @@ export async function generate(prompt: string, allowCloud: boolean): Promise<AiR
   }
 }
 
+/** Cloud model for the fallback path (the SDK's documented hybrid default). */
+const CLOUD_MODEL = 'gemini-3.5-flash-lite'
+
+export interface StructuredRequest {
+  /** System instruction: on-device as the initial system prompt, in the cloud as systemInstruction */
+  system: string
+  /** Plain JSON Schema, used for both paths (on-device responseConstraint, cloud responseJsonSchema) */
+  schema: Record<string, unknown>
+  prompt: string
+}
+
+/**
+ * Structured JSON generation with the same hybrid/consent rules as `generate()`.
+ * Returns the raw text; the caller parses and validates it.
+ */
+export async function generateStructured(req: StructuredRequest, allowCloud: boolean): Promise<AiResult> {
+  const model = getGenerativeModel(ai, {
+    mode: allowCloud ? InferenceMode.PREFER_ON_DEVICE : InferenceMode.ONLY_ON_DEVICE,
+    onDeviceParams: {
+      createOptions: {
+        ...createOptions,
+        initialPrompts: [{ role: 'system', content: [{ type: 'text', value: req.system }] }],
+      },
+      promptOptions: { responseConstraint: req.schema },
+    },
+    inCloudParams: {
+      model: CLOUD_MODEL,
+      systemInstruction: req.system,
+      generationConfig: { responseMimeType: 'application/json', responseJsonSchema: req.schema },
+    },
+  })
+  const started = performance.now()
+  const result = await model.generateContent(req.prompt)
+  return {
+    text: result.response.text(),
+    source: result.response.inferenceSource ?? 'unknown',
+    ms: Math.round(performance.now() - started),
+  }
+}
+
 export { InferenceSource }

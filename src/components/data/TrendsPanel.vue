@@ -95,7 +95,7 @@ const tables = computed(() => ({
 </script>
 
 <template>
-  <div class="space-y-3">
+  <div class="grid gap-3 lg:grid-cols-2 lg:gap-4">
     <ChartCard
       title="Weekly running distance"
       :value="`${num(current.runKm, 1)} km`"

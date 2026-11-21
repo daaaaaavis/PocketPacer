@@ -28,7 +28,7 @@ const LEGEND = [
         <span class="size-2 rounded-full" :class="SLEEP_CLASSES[l.key]" aria-hidden="true" />{{ l.label }}
       </li>
     </ul>
-    <ul class="space-y-2">
+    <ul class="grid gap-2 lg:grid-cols-2 lg:gap-3">
       <li v-for="s in nights" :key="s.day" class="rounded-xl border border-zinc-800 bg-zinc-900 p-4">
         <div class="flex items-baseline justify-between gap-3">
           <span class="text-sm text-zinc-400">{{ dayLabel(s.day) }}</span>

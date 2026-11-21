@@ -27,7 +27,7 @@ function stepLabel(s: PlannedStep, index: number) {
 </script>
 
 <template>
-  <ul class="space-y-2">
+  <ul class="grid items-start gap-2 lg:grid-cols-2 lg:gap-3">
     <li v-for="a in activities" :key="keyOf(a)" class="rounded-xl border border-zinc-800 bg-zinc-900">
       <button
         class="w-full p-4 text-left"

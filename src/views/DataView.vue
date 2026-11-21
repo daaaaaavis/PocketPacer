@@ -60,7 +60,7 @@ const stats = computed(() => {
       </p>
     </div>
 
-    <dl class="grid grid-cols-2 gap-2">
+    <dl class="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-3">
       <div v-for="s in stats" :key="s.label" class="rounded-xl border border-zinc-800 bg-zinc-900 p-3">
         <dt class="text-xs text-zinc-500">{{ s.label }}</dt>
         <dd class="mt-1 text-xl font-semibold tabular-nums text-zinc-50">{{ s.value }}</dd>
@@ -68,7 +68,7 @@ const stats = computed(() => {
       </div>
     </dl>
 
-    <div role="tablist" aria-label="Data type" class="grid grid-cols-5 gap-1 rounded-xl bg-zinc-900 p-1">
+    <div role="tablist" aria-label="Data type" class="grid grid-cols-5 gap-1 rounded-xl bg-zinc-900 p-1 lg:max-w-2xl">
       <button
         v-for="t in TABS"
         :id="`tab-${t.id}`"
@@ -88,8 +88,8 @@ const stats = computed(() => {
       <TrendsPanel v-if="tab === 'trends'" />
       <ActivityList v-else-if="tab === 'activities'" :activities="activities" />
       <SleepList v-else-if="tab === 'sleep'" :nights="newestFirst(demo.sleep)" />
-      <RecoveryList v-else-if="tab === 'recovery'" :hrv="newestFirst(demo.hrv)" :daily="demo.daily" />
-      <DailyList v-else :days="newestFirst(demo.daily)" />
+      <RecoveryList v-else-if="tab === 'recovery'" class="lg:max-w-3xl" :hrv="newestFirst(demo.hrv)" :daily="demo.daily" />
+      <DailyList v-else class="lg:max-w-3xl" :days="newestFirst(demo.daily)" />
     </section>
   </div>
 </template>

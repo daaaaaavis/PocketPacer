@@ -79,14 +79,15 @@ Before a run, the user sees "Today's run":
    - [x] Demo data: anonymised Garmin export in `src/data/demo.json` (see `docs/garmin-data.md`).
    - [x] 2a. Demo data loader (Zod-validated, relative days mapped onto today) + "Data" page to browse
      activities, sleep, HRV and daily wellness.
-   - [ ] 2b. Today's planned session: single-day rule-based plan from recent history (no multi-week plans).
+   - [x] 2b. Today's planned session: single-day rule-based plan from recent history (no multi-week plans).
    - [ ] 2c. Weather: Open-Meteo forecast for the planned run hour, fixed demo city (Amsterdam).
-   - [ ] 2d. "How do you feel?" check-in (great / ok / tired / sore).
+   - [x] 2d. "How do you feel?" check-in (great / ok / tired / sore), in `AdjustCard.vue`. Not yet saved to Firestore.
    - [ ] 2e. "Today's run" screen combining 2b–2d, replacing the test AI card.
    - [ ] 2f. Warm up the on-device model on the first user click (first call ~10 s cold, ~1.5 s warm
      on an M1 8 GB).
    - [ ] 2g. Implement morning/midday/evening alternatives and timing constraints from `docs/workout-timing.md`.
-3. [ ] AI adjustment with JSON validation and safety rules.
+3. [ ] AI adjustment with JSON validation and safety rules. Implemented and verified on-device
+   (Gemini Nano); cloud path not yet verified with the new structured call. Weather not in the input yet.
 4. [x] History charts: "Trends" tab on the Data page (weekly distance, weekly training load, sleep,
    HRV with baseline, resting HR, VO2 max).
 5. [ ] README: setup, how Firebase AI Logic is used, demo-mode instructions, license.
@@ -186,6 +187,81 @@ Keep this checklist up to date as milestones are completed.
   baseline commit `e93fbb2`; ran `git diff --check`. Website availability is user-confirmed;
   this session did not independently repeat browser tests.
 - Remaining: Milestone 2b onward and Milestone 3. No recommendation behavior was implemented here.
+
+### 2026-11-21 — 2b: today's planned session (Claude Code)
+- [x] `src/plan/basePlan.ts`: deterministic single-day plan, `planToday(data, asOfDay)` plus
+  `computeStats()` (fixed-formula history and recovery facts for the AI step). No AI, no multi-week plans.
+  - Weekly target = max(4-week avg, last full week), capped at last full week + 10% (min 10 km).
+  - Session rules, first match wins: already ran today → rest; < 3 km left of the weekly target →
+    rest; 3+ run days in a row → rest; hard session yesterday → easy; weekend and no long run for
+    6+ days → long; 3+ days since a hard session → quality (strides, or tempo if strides were done in
+    the last 10 days); otherwise easy. Distance is capped by what's left of the weekly target.
+  - "Hard" = Garmin training-effect label tempo or harder, or aerobic TE ≥ 3.5 / anaerobic ≥ 2.
+  - Targets come from the user's own HR zones and recent paces (`null` + effort in words when missing).
+    `intensity` (rest/easy/moderate/hard) is there for the timing policy (2g).
+  - Recovery signals (HRV vs baseline, sleep vs need, resting HR vs 28-day avg) are computed but do
+    **not** change the base plan; reacting to them is the AI's job (Milestone 3).
+- [x] `src/components/PlanCard.vue` on the Today screen: session, HR zone/bpm, pace, steps, "why"
+  rule trace, and key facts with markers for values outside the usual range.
+- Validation: `npm run build`; replayed `planToday` for each of the last 56 days in the browser
+  (sensible mix of rest/easy/strides/tempo/long; rests mostly from runs already done or weekly
+  target reached); phone-width screenshot of the Today screen. Demo today: long run 15 km, zone 2.
+- Note: the demo JSON is now in the main bundle (Today needs it; ~+40 KB gzipped).
+- Next: 2c (weather).
+
+### 2026-11-21 — Milestone 3: AI adjustment (Claude Code)
+- [x] `src/ai/hybrid.ts` `generateStructured()`: one plain JSON Schema for both paths (on-device
+  `onDeviceParams.promptOptions.responseConstraint`, cloud `inCloudParams.generationConfig.responseJsonSchema`);
+  system instruction via `createOptions.initialPrompts` on-device and `systemInstruction` in the cloud.
+  Cloud model `gemini-3.5-flash-lite` (documented hybrid default; `inCloudParams` requires a model).
+- [x] `src/ai/adjust.ts`: the model never sees raw Garmin data. Input = planned session + check-in
+  sentence + `recovery_concerns` / `recovery_normal` (statements with the verdict already in them,
+  from `src/plan/signals.ts`) + one training line + `limits`. Output = the AGENTS contract
+  `{ session_type, distance_km, target_pace_or_effort, reason }`. Zod validation plus a consistency
+  check (a km number in the reason must match `distance_km`), one retry, then fallback to the plan.
+- [x] `src/plan/safety.ts`: limits computed in code and enforced after the AI: never longer than
+  planned or the weekly cap, never a harder type, "sore" or 2+ recovery concerns → rest or easy at
+  ≤ half the plan, "tired" → no tempo/strides, < 2 km → rest, distances only rounded down.
+  Zone/bpm/pace targets always come from code (`targetsByType`), never from the model.
+- [x] Pace targets now follow the HR target via a per-user pace-HR fit (`fitPaceModel`: grade-adjusted
+  pace vs avg HR, runs ≥ 3 km, last 8 weeks; demo: −2.9 s/km per bpm, r² 0.50). Easy/long/strides = zone 2
+  (was zone 1–2) with pace for its upper half; tempo = mid zone 3 to mid zone 4. Marked "≈ / estimate" when
+  the HR target is outside the HRs actually run. Replaces paces taken from runs *named* "Easy Run" (run at zone 4).
+- [x] Today screen: Before AI (`PlanCard`), check-in + button (`AdjustCard`), After AI with a debug view
+  (`AfterAiCard`: plan → AI proposal → after safety, rejected attempts, raw answers, input, system prompt).
+  Removed the Milestone 1 test card `AiCheckCard.vue`.
+- Validation: `npm run build`; safety rules checked with forced bad proposals (22 km, tempo, 1 km);
+  on-device runs for no check-in / great / tired / sore today (all → easy 7.5 km, 4–6 s warm, 17 s cold,
+  valid first attempt). Known weakness: on a day with no concerns Nano still shortened the run
+  (strides 10 → easy 5) and wording is sometimes off; decide whether code should also enforce
+  "keep the plan" when nothing is wrong. Cloud path not tested this session.
+
+### 2026-11-21 — AI as option picker, saved results, desktop layout (Claude Code)
+- [x] Every case goes through the model (project owner's decision), including rest days. Code
+  computes 1–4 options from readiness (`src/plan/options.ts`: good = keep / slightly shorter;
+  mild = shorter / easier / rest; poor = easy at half / short easy / rest). The model answers
+  `{ option, reason }` (enum of option ids) with 3 worked examples in the prompt; code maps it onto the
+  AGENTS contract `{ session_type, distance_km, target_pace_or_effort, reason }`.
+- [x] Consistency checks on the reason: km must match the option (or the original plan), and the
+  direction of HRV / resting HR must match the facts, checked per clause.
+- [x] 60 s timeout on the model call (a hung on-device call froze the UI); fallback to the plan.
+- [x] Saved results (`src/ai/resultCache.ts`, localStorage, keyed by a hash of the model input +
+  system prompt): switching check-ins shows the saved answer, "Regenerate" forces a new one, and a
+  "Compare check-ins" card lists all saved answers. Not in Firestore yet.
+- [x] Desktop layout: app width `lg:max-w-6xl`; Today in two columns; Data tiles in one row, trend
+  charts and activity/sleep lists two per row. Loading spinner in the After AI block.
+- [x] `src/dev/evalAdjust.ts`: dev-only evaluation (not bundled). It runs past days × check-ins through
+  the model and flags nonsense. Run 1 (32 cases, on-device, ~4 s each): 0 "cut on a good day",
+  check-in always mentioned; 2 fallbacks + 5 retries all caused by an over-broad contradiction
+  regex (fixed afterwards, not yet re-run); 4× rest on a mildly reduced day; 3 reasons over 30 words.
+- Validation: `npm run build`; desktop screenshots (1280 px) of Today and Data; checker unit-tested
+  on the failing "OK" answer plus true contradictions.
+- [x] Follow-up: Nano merged "HRV below" and "resting HR higher" into "both are low". Added a
+  direction rule plus a worked example with both concerns; the retry now tells the model why its
+  first answer was rejected; if the option was valid but the reason was rejected twice, the option is
+  kept and code writes the reason (`reasonByCode`, shown in debug). Fallback label now says "No usable
+  AI answer: plan with safety rules". Re-test today (great/ok × 3, on-device): 6/6 valid on the first
+  call with the correct directions.
 
 ## Gotchas learned
 - **Env files:** Firebase web config goes in `.env.local`. The App Check debug token goes **only** in
