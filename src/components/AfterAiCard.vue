@@ -107,16 +107,16 @@ function pretty(text: string | null) {
         </dl>
 
         <div>
-          <p class="text-zinc-500">Options offered (readiness: {{ result.readiness }})</p>
-          <ul class="mt-1 space-y-0.5">
-            <li
-              v-for="o in result.options"
-              :key="o.id"
-              :class="o.id === result.chosenOption ? 'font-medium text-accent' : 'text-zinc-400'"
-            >
-              {{ o.id === result.chosenOption ? '▸' : '·' }} {{ o.id }}: {{ o.label }}
-            </li>
-          </ul>
+          <p class="text-zinc-500">Limits given to the AI (readiness: {{ result.readiness }})</p>
+          <p class="mt-1 text-zinc-400">
+            Types: {{ result.bounds.allowedTypes.join(', ') }} · distance {{ result.bounds.minKm }}–{{ result.bounds.maxKm }} km
+            <span v-if="result.note"> (no minimum: there is a note)</span>
+          </p>
+          <p class="mt-1 text-zinc-500">Typical: {{ result.bounds.typical.join(' · ') }}</p>
+          <p v-if="result.note" class="mt-1 text-zinc-400">
+            Note: “{{ result.note }}”<span v-if="result.noteType"> · AI read it as <b class="font-medium text-zinc-200">{{ result.noteType.replace(/_/g, ' ') }}</b></span>
+          </p>
+          <p v-if="result.clamped" class="mt-1 text-amber-300">Distance was outside the limits twice; code moved it inside.</p>
         </div>
 
         <ul v-if="result.safetyNotes.length" class="space-y-1 text-amber-300">

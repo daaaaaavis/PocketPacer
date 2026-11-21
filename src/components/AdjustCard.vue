@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { adjustPlan, type AdjustResult, type CheckIn } from '../ai/adjust'
+import { NOTE_MAX_LENGTH, adjustPlan, type AdjustResult, type CheckIn } from '../ai/adjust'
 import { allowCloud, cloudAllowed, revokeCloud } from '../ai/consent'
 import { checkDeviceModel, downloadDeviceModel, type DeviceStatus } from '../ai/hybrid'
 import type { BasePlan } from '../plan/basePlan'
@@ -12,6 +12,7 @@ import CloudConsentDialog from './CloudConsentDialog.vue'
  */
 const props = defineProps<{ plan: BasePlan; hasSaved: boolean }>()
 const checkIn = defineModel<CheckIn | null>('checkIn', { required: true })
+const note = defineModel<string>('note', { required: true })
 const emit = defineEmits<{ result: [AdjustResult]; busy: [boolean] }>()
 
 const CHECK_INS: { id: CheckIn; label: string }[] = [
@@ -69,7 +70,7 @@ async function run() {
   busy.value = true
   emit('busy', true)
   try {
-    emit('result', await adjustPlan(props.plan, checkIn.value, cloudAllowed.value))
+    emit('result', await adjustPlan(props.plan, checkIn.value, cloudAllowed.value, note.value))
   } finally {
     busy.value = false
     emit('busy', false)
@@ -105,6 +106,19 @@ function onDecline() {
         {{ c.label }}
       </button>
     </div>
+
+    <label class="mt-4 block">
+      <span class="text-xs font-medium text-zinc-400">Anything else? <span class="font-normal text-zinc-500">(optional)</span></span>
+      <textarea
+        v-model="note"
+        :maxlength="NOTE_MAX_LENGTH"
+        rows="2"
+        :disabled="busy"
+        placeholder="e.g. left calf feels tight, only have 30 minutes"
+        class="mt-1 block w-full resize-none rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-accent/60 focus:outline-none"
+      />
+      <span class="mt-1 block text-[11px] text-zinc-500">Shared with the AI along with your training summary. Don't include personal details.</span>
+    </label>
 
     <p class="mt-4 text-xs text-zinc-500">{{ deviceText }}</p>
     <button

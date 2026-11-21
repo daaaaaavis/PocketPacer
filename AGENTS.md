@@ -271,6 +271,26 @@ Keep this checklist up to date as milestones are completed.
   Git diff checks passed here. Owner review of the rendered logo remains; other
   recommendation preview work stays local.
 
+### 2026-11-21 — AI chooses within limits, free-text note (Claude Code)
+- [x] Checkpoint before this change: commit `205f75d` (option-menu version).
+- [x] `src/plan/options.ts` now returns bounds instead of a fixed menu: allowed types plus a distance
+  range per readiness (good 85–100% of the plan, mild 50–85% or rest, poor 0–50% or rest). The max
+  is a hard cap; the min only applies without a note. Typical choices are given as anchors. The AI
+  answers `{ note_type?, session_type, distance_km, reason }`; an out-of-range answer is retried with
+  feedback, then clamped in code (`clamped`).
+- [x] "Anything else?" note (≤ 200 chars) is sent as `athlete_note` (information, not instructions),
+  with `easy_km_in_minutes` so time limits become distances. The AI classifies the note (`note_type`:
+  time_limit / muscle_tightness / illness_or_pain / wants_more / other). Code safety rule:
+  illness_or_pain with reduced readiness → rest. Distances quoted from the note are allowed in the reason.
+- [x] No on-device temperature control in the SDK, so the answers vary between runs; saved results
+  (keyed by input incl. note + prompt) keep them stable until "Regenerate". Compare card shows model
+  time per run and has a Clear button (inline confirmation).
+- Validation: `npm run build`. Eval (42 on-device cases, before the illness rule): 42/42 AI answers,
+  39 valid on the first call, ~6 s avg; the 30-minute note → 4 km, tight calf → easy, "want 30 km" stayed
+  within limits. After the illness rule: "my head hurts a little" + tired → illness_or_pain → rest 3/3;
+  "feverish" → rest; "want 30 km" → wants_more (after adding a worked example). Clear flow checked in Chrome.
+- Open: full eval not re-run after the last prompt changes; cloud path still unverified.
+
 ## Gotchas learned
 - **Env files:** Firebase web config goes in `.env.local`. The App Check debug token goes **only** in
   `.env.development.local` (loaded by `npm run dev`, never by `vite build`). Both are gitignored.

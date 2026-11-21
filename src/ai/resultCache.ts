@@ -29,24 +29,24 @@ function hash(text: string): string {
   return (h >>> 0).toString(16).padStart(8, '0')
 }
 
-function keyFor(plan: BasePlan, checkIn: CheckIn | null): string {
-  return PREFIX + hash(JSON.stringify(buildAiInput(plan, checkIn)) + SYSTEM_PROMPT)
+function keyFor(plan: BasePlan, checkIn: CheckIn | null, note: string | null): string {
+  return PREFIX + hash(JSON.stringify(buildAiInput(plan, checkIn, note)) + SYSTEM_PROMPT)
 }
 
-export function loadResult(plan: BasePlan, checkIn: CheckIn | null): SavedResult | null {
+export function loadResult(plan: BasePlan, checkIn: CheckIn | null, note: string | null): SavedResult | null {
   try {
-    const raw = localStorage.getItem(keyFor(plan, checkIn))
+    const raw = localStorage.getItem(keyFor(plan, checkIn, note))
     return raw ? (JSON.parse(raw) as SavedResult) : null
   } catch {
     return null
   }
 }
 
-export function saveResult(plan: BasePlan, checkIn: CheckIn | null, result: AdjustResult): SavedResult {
+export function saveResult(plan: BasePlan, checkIn: CheckIn | null, note: string | null, result: AdjustResult): SavedResult {
   const saved = { result, savedAt: new Date().toISOString() }
   if (result.kind === 'ai') {
     try {
-      localStorage.setItem(keyFor(plan, checkIn), JSON.stringify(saved))
+      localStorage.setItem(keyFor(plan, checkIn, note), JSON.stringify(saved))
     } catch {
       /* storage full or unavailable: keep it for this session only */
     }
@@ -54,9 +54,9 @@ export function saveResult(plan: BasePlan, checkIn: CheckIn | null, result: Adju
   return saved
 }
 
-/** Saved results for every check-in option of this plan (null where nothing is saved). */
-export function loadAll(plan: BasePlan): { checkIn: CheckIn | null; saved: SavedResult | null }[] {
-  return CHECK_IN_ORDER.map((checkIn) => ({ checkIn, saved: loadResult(plan, checkIn) }))
+/** Saved results for every check-in option of this plan and note (null where nothing is saved). */
+export function loadAll(plan: BasePlan, note: string | null): { checkIn: CheckIn | null; saved: SavedResult | null }[] {
+  return CHECK_IN_ORDER.map((checkIn) => ({ checkIn, saved: loadResult(plan, checkIn, note) }))
 }
 
 export function clearAll(): void {

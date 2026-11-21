@@ -88,6 +88,8 @@ export interface BasePlan {
   reasons: string[]
   /** Target text for every session type, so an AI-chosen type gets computed (not invented) targets */
   targetsByType: Record<SessionType, string>
+  /** Middle of the easy pace range (sec/km), for turning time limits into distance; null without a pace model */
+  easyPaceSecPerKm: number | null
   stats: HistoryStats
 }
 
@@ -318,7 +320,7 @@ export function planToday(data: DemoData, asOfDay = 0): BasePlan {
   const z = data.hrZones?.floors
   const tempoHr = z ? { low: Math.round((z[2] + z[3]) / 2), high: Math.round((z[3] + z[4]) / 2) } : null
   const tempoPace = paceForHr(s.paceModel, tempoHr)
-  const byType: Record<SessionType, Omit<BasePlan, 'sessionType' | 'distanceKm' | 'reasons' | 'targetsByType' | 'stats'>> = {
+  const byType: Record<SessionType, Omit<BasePlan, 'sessionType' | 'distanceKm' | 'reasons' | 'targetsByType' | 'easyPaceSecPerKm' | 'stats'>> = {
     rest: {
       intensity: 'rest',
       title: 'Rest day',
@@ -385,7 +387,9 @@ export function planToday(data: DemoData, asOfDay = 0): BasePlan {
     (Object.keys(byType) as SessionType[]).map((t) => [t, targetText(byType[t])]),
   ) as Record<SessionType, string>
 
-  return { sessionType: type, distanceKm, ...byType[type], reasons, targetsByType, stats: s }
+  const easyPaceSecPerKm = easyPace.pace ? Math.round((easyPace.pace.low + easyPace.pace.high) / 2) : null
+
+  return { sessionType: type, distanceKm, ...byType[type], reasons, targetsByType, easyPaceSecPerKm, stats: s }
 }
 
 const paceText = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`
