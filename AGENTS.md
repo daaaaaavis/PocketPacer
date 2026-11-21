@@ -263,6 +263,14 @@ Keep this checklist up to date as milestones are completed.
   AI answer: plan with safety rules". Re-test today (great/ok × 3, on-device): 6/6 valid on the first
   call with the correct directions.
 
+### 2026-11-21 — Latvia logo
+- [x] Replaced `public/favicon.svg` with a stylised outline based on the owner's
+  reference, using lime contour lines and the app's dark background. Updated
+  `src/App.vue` and `index.html` icon URLs to refresh cached artwork.
+- Validation: production build passed in the preview checkout; SVG parsing and
+  Git diff checks passed here. Owner review of the rendered logo remains; other
+  recommendation preview work stays local.
+
 ## Gotchas learned
 - **Env files:** Firebase web config goes in `.env.local`. The App Check debug token goes **only** in
   `.env.development.local` (loaded by `npm run dev`, never by `vite build`). Both are gitignored.
