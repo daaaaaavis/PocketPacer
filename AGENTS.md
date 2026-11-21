@@ -99,6 +99,19 @@ Keep this checklist up to date as milestones are completed.
 - [x] Added the Codex co-author convention to `AGENTS.md` while retaining Kondors as the primary
   author. Validation: reviewed the documentation diff and ran `git diff --check`.
 
+### 2026-11-21 — Garmin demo data (Claude Code)
+- [x] Added `scripts/garmin-export.mjs` (Personal API, 84 days, waits and retries on the
+  ~100-call rate limit) writing to gitignored `garmin-raw/`, and `scripts/garmin-anonymise.mjs`
+  writing allowlisted, de-identified `src/data/demo.json` (dates as relative `day` offsets).
+- [x] Documented endpoints, the demo format and removed PII in `docs/garmin-data.md`.
+- Validation: export ran with 0 failed endpoints; scanned `demo.json` for name, IDs, place names,
+  coordinates, URLs and real dates (no hits); confirmed key, token cache and raw data are gitignored.
+- Decisions: "today's planned session" will come from our own single-day logic (no Garmin Coach
+  upcoming workouts: the API doesn't expose them, and plans are our own product); weather uses a fixed
+  demo city (Amsterdam proposed), not the real location.
+- Remaining for Milestone 2: demo data loader in the app, today's planned session, weather,
+  check-in UI, on-device warm-up.
+
 ## Gotchas learned
 - **Env files:** Firebase web config goes in `.env.local`. The App Check debug token goes **only** in
   `.env.development.local` (loaded by `npm run dev`, never by `vite build`). Both are gitignored.
