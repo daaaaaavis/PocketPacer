@@ -5,6 +5,16 @@ Entry for the **#BuildHybridAI 2026** Devpost hackathon (Google/Firebase).
 Built by two developers, one using Claude Code and one using Codex. This file is the shared
 source of truth for both (`CLAUDE.md` just imports it). **Ask before adding scope.**
 
+## Session workflow and progress tracking
+- At the start of every session, read this file before doing any other project work.
+- Check Git status and the milestones below before editing; preserve unrelated local changes.
+- Work on `main` by default. Direct commits and pushes to `main` are allowed by the project owner;
+  a separate branch and pull request are optional unless explicitly requested.
+- Keep the milestone checklist current. Mark a task complete only when its required behavior is
+  verified; leave unfinished or unverified work unchecked.
+- After edits, add a dated entry to the work log below with the files changed, validation performed,
+  completed tasks, and remaining work. Never include secrets or token values in tracking notes.
+
 ## Hard requirements (from the rules)
 - AI runs through **Firebase AI Logic** at runtime with **hybrid inference**
   (Gemini Nano on-device in Chrome when available, cloud Gemini fallback).
@@ -60,6 +70,28 @@ Before a run, the user sees "Today's run":
 5. [ ] README: setup, how Firebase AI Logic is used, demo-mode instructions, license.
 
 Keep this checklist up to date as milestones are completed.
+
+## Work log
+
+### 2026-11-21 — Local setup and tracking
+- [x] Cloned the repository into `PocketPacer/` and verified `origin` points to
+  `https://github.com/daaaaaavis/PocketPacer.git`.
+- [x] Verified Node 26.12.0 meets the Node 22+ requirement, installed dependencies, and ran
+  `npm run build` successfully during setup. Confirmed `.env.local` is Git-ignored.
+- [x] Confirmed access to the `pocketpacer-b4e48` Firebase project.
+- [x] Added the session workflow and this work log to `AGENTS.md`, plus a startup pointer in
+  `../AGENTS.md`. Documentation validation: reviewed the changes and ran `git diff --check`.
+- [x] Updated the Git workflow in `AGENTS.md` to allow working and pushing directly on `main`,
+  per the project owner's instruction. Validation: reviewed the documentation diff and ran
+  `git diff --check`.
+- [x] Live-site cloud testing on a phone verified by another developer, recorded in `origin/main`
+  commit `b0949ec` ("Mark live-site phone check as done"). Synced that commit into the tracking
+  branch while preserving the local tracking edits; reviewed the merged file and ran
+  `git diff --check`. This session did not independently repeat the live test.
+- [ ] Local setup follow-up: confirm this developer's App Check debug token registration and a
+  desktop Chrome test returning a sentence with a Cloud badge. This personal setup check is
+  separate from the verified live-site cloud path.
+- Remaining MVP work is tracked in Milestones above.
 
 ## Gotchas learned
 - **Env files:** Firebase web config goes in `.env.local`. The App Check debug token goes **only** in
