@@ -34,3 +34,4 @@ firebase-debug.log
 
 # Garmin export script output / tokens
 scripts/.garmin-token*
+garmin-raw/
