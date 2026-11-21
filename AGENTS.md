@@ -44,6 +44,11 @@ Before a run, the user sees "Today's run":
 **Do not build:** multi-week plan generation, watch sync, social features, multiple watch brands.
 
 ## Data
+- **Recommendation baseline:** the working Data page and Trends charts are the starting point,
+  using the validated loader in `src/data/demo.ts`. Build recommendation inputs from this same
+  dataset, with consistent units and explicitly labelled time windows (calendar weeks versus
+  rolling periods). Next implement the deterministic single-day plan (2b), then the remaining
+  inputs and bounded Firebase AI Logic adjustment; the displayed history is already available.
 - **Demo mode (default):** bundled, anonymised sample JSON (from our own Garmin accounts). Judges use this.
 - **Optional:** our own data via the Garmin Connect Personal API (personal use, read-only). The key is
   exchanged for a 24h access token (no refresh). Keep it as a local dev script that writes the JSON;
@@ -173,6 +178,14 @@ Keep this checklist up to date as milestones are completed.
   buttons, `role="button"`, tabs and `<summary>`; disabled buttons show `not-allowed`.
 - Validation: `npm run build`; checked computed cursors in Chrome on tabs, nav links, activity
   cards, "Show table" and the Today button.
+
+### 2026-11-21 — Recommendation baseline confirmed
+- [x] The project owner confirmed the base data is available in the working website and designated
+  it as the starting point for recommendations. Recorded this baseline in the Data section above.
+- Validation: inspected `src/data/demo.ts`, `src/views/DataView.vue` and `src/lib/trends.ts` against
+  baseline commit `e93fbb2`; ran `git diff --check`. Website availability is user-confirmed;
+  this session did not independently repeat browser tests.
+- Remaining: Milestone 2b onward and Milestone 3. No recommendation behavior was implemented here.
 
 ## Gotchas learned
 - **Env files:** Firebase web config goes in `.env.local`. The App Check debug token goes **only** in
