@@ -1,0 +1,66 @@
+import {
+  getGenerativeModel,
+  InferenceMode,
+  InferenceSource,
+  type GenerativeModel,
+  type LanguageModelCreateOptions,
+} from 'firebase/ai'
+import { ai } from '../lib/firebase'
+
+/** On-device model settings. Chrome asks for an explicit output language. */
+const createOptions: LanguageModelCreateOptions = {
+  expectedInputs: [{ type: 'text', languages: ['en'] }],
+  expectedOutputs: [{ type: 'text', languages: ['en'] }],
+}
+
+export type DeviceStatus = 'unsupported' | 'unavailable' | 'downloadable' | 'downloading' | 'available'
+
+interface ChromeLanguageModel {
+  availability(options?: LanguageModelCreateOptions): Promise<Exclude<DeviceStatus, 'unsupported'>>
+}
+
+/** Ask Chrome whether Gemini Nano can run here, without triggering a download. */
+export async function checkDeviceModel(): Promise<DeviceStatus> {
+  const lm = (globalThis as { LanguageModel?: ChromeLanguageModel }).LanguageModel
+  if (!lm?.availability) return 'unsupported'
+  try {
+    return await lm.availability(createOptions)
+  } catch {
+    return 'unavailable'
+  }
+}
+
+/**
+ * Hybrid model. Without cloud consent we use ONLY_ON_DEVICE, so nothing leaves
+ * the device (the call throws if on-device isn't possible). With consent we use
+ * PREFER_ON_DEVICE: on-device when available, cloud Gemini otherwise.
+ */
+export function getModel(allowCloud: boolean): GenerativeModel {
+  return getGenerativeModel(ai, {
+    mode: allowCloud ? InferenceMode.PREFER_ON_DEVICE : InferenceMode.ONLY_ON_DEVICE,
+    onDeviceParams: { createOptions },
+  })
+}
+
+/** Download Gemini Nano. Must be called from a user gesture (e.g. a click). */
+export async function downloadDeviceModel(onProgress: (fraction: number) => void): Promise<void> {
+  await getModel(false).initializeDeviceModel(onProgress)
+}
+
+export interface AiResult {
+  text: string
+  source: InferenceSource | 'unknown'
+  ms: number
+}
+
+export async function generate(prompt: string, allowCloud: boolean): Promise<AiResult> {
+  const started = performance.now()
+  const result = await getModel(allowCloud).generateContent(prompt)
+  return {
+    text: result.response.text(),
+    source: result.response.inferenceSource ?? 'unknown',
+    ms: Math.round(performance.now() - started),
+  }
+}
+
+export { InferenceSource }
