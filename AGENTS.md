@@ -168,6 +168,12 @@ Keep this checklist up to date as milestones are completed.
   screenshots need an iframe wrapper.
 - Merged with the teammate's workout-timing task (kept as 2g in the Milestone 2 split).
 
+### 2026-11-21 — Pointer cursor (Claude Code)
+- [x] Restored the pointer cursor globally in `src/style.css` (Tailwind v4 dropped it): enabled
+  buttons, `role="button"`, tabs and `<summary>`; disabled buttons show `not-allowed`.
+- Validation: `npm run build`; checked computed cursors in Chrome on tabs, nav links, activity
+  cards, "Show table" and the Today button.
+
 ## Gotchas learned
 - **Env files:** Firebase web config goes in `.env.local`. The App Check debug token goes **only** in
   `.env.development.local` (loaded by `npm run dev`, never by `vite build`). Both are gitignored.

@@ -8,6 +8,19 @@
   color-scheme: dark;
 }
 
+/* Tailwind v4 dropped the pointer cursor on buttons; restore it for everything clickable. */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not(:disabled),
+  [role='tab'],
+  summary {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
 body {
   @apply bg-zinc-950 text-zinc-200 antialiased;
   font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;

@@ -16,7 +16,7 @@ defineProps<{ title: string; value?: string; sub?: string; table: TableView }>()
     </div>
     <slot />
     <details class="mt-2 text-xs">
-      <summary class="cursor-pointer select-none text-zinc-500 hover:text-zinc-300">Show table</summary>
+      <summary class="select-none text-zinc-500 hover:text-zinc-300">Show table</summary>
       <div class="mt-2 max-h-64 overflow-y-auto">
         <table class="w-full tabular-nums">
           <thead class="sticky top-0 bg-zinc-900 text-left text-zinc-500">
