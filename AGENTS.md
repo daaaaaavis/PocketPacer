@@ -10,6 +10,8 @@ source of truth for both (`CLAUDE.md` just imports it). **Ask before adding scop
 - Check Git status and the milestones below before editing; preserve unrelated local changes.
 - Work on `main` by default. Direct commits and pushes to `main` are allowed by the project owner;
   a separate branch and pull request are optional unless explicitly requested.
+- Keep Kondors as the primary commit author. For commits made with Codex, include the trailer
+  `Co-authored-by: Codex <codex@openai.com>` in the commit message.
 - Keep the milestone checklist current. Mark a task complete only when its required behavior is
   verified; leave unfinished or unverified work unchecked.
 - After edits, add a dated entry to the work log below with the files changed, validation performed,
@@ -92,6 +94,10 @@ Keep this checklist up to date as milestones are completed.
   desktop Chrome test returning a sentence with a Cloud badge. This personal setup check is
   separate from the verified live-site cloud path.
 - Remaining MVP work is tracked in Milestones above.
+
+### 2026-11-21 — Commit attribution
+- [x] Added the Codex co-author convention to `AGENTS.md` while retaining Kondors as the primary
+  author. Validation: reviewed the documentation diff and ran `git diff --check`.
 
 ## Gotchas learned
 - **Env files:** Firebase web config goes in `.env.local`. The App Check debug token goes **only** in
