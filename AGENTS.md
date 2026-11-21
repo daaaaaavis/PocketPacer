@@ -37,6 +37,8 @@ Before a run, the user sees "Today's run":
 1. Inputs: recent training + sleep data, current weather, and a "How do you feel?" check-in
    (great / ok / tired / sore).
 2. The AI adjusts the planned session (distance, pace or effort, workout type) with a one-sentence reason.
+   Show morning, midday and evening alternatives, highlighting the current local slot. Prefer hard
+   sessions in the morning and easier activity after work; follow [workout timing requirements](docs/workout-timing.md).
 3. History screen with 2–3 basic charts (weekly distance, sleep, load).
 
 **Do not build:** multi-week plan generation, watch sync, social features, multiple watch brands.
@@ -70,6 +72,7 @@ Before a run, the user sees "Today's run":
    - [x] Verify the live site on a phone (cloud path with reCAPTCHA Enterprise in production).
 2. [ ] Demo data loader + "Today's run" screen with check-in and weather. Warm up the on-device model
    when the screen opens (first call ~10 s cold, ~1.5 s warm on an M1 8 GB).
+   - [ ] Implement morning/midday/evening alternatives and timing constraints from `docs/workout-timing.md`.
 3. [ ] AI adjustment with JSON validation and safety rules.
 4. [ ] History charts.
 5. [ ] README: setup, how Firebase AI Logic is used, demo-mode instructions, license.
@@ -122,6 +125,13 @@ Keep this checklist up to date as milestones are completed.
   the hackathon, while Apache 2.0 is this project's license choice.
 - Validation: compared the summary with the official pages, checked the local Markdown links,
   and ran `git diff --check`. No application code changed; MVP milestones are unchanged.
+
+### 2026-11-21 — Time-of-day workout requirements
+- [x] Added `docs/workout-timing.md` for the requested morning/midday/evening alternatives, including
+  intensity limits, bedtime context, stable saved results, fallbacks and implementation acceptance criteria.
+- [x] Linked the requirements in the MVP description and added an unchecked implementation task.
+- Validation: checked the cited research, local links and `git diff --check`. This is a requirements
+  update only; workout timing is not implemented and the MVP milestones remain incomplete.
 
 ## Gotchas learned
 - **Env files:** Firebase web config goes in `.env.local`. The App Check debug token goes **only** in
