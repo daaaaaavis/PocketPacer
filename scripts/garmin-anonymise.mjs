@@ -76,8 +76,11 @@ const activities = raw('activities')
       planned: planned
         ? {
             name: planned.workoutName,
+            // Repeat steps (durationType REPEAT_UNTIL_STEPS_CMPLT) have no intensity: durationValue is
+            // the step index to jump back to and targetValue the number of repeats.
             steps: (planned.steps ?? []).map((st) => ({
-              intensity: st.intensity,
+              intensity: st.intensity ?? null,
+              repeatCount: st.durationType === 'REPEAT_UNTIL_STEPS_CMPLT' ? st.targetValue ?? null : null,
               durationType: st.durationType,
               durationValue: st.durationValue,
               targetType: st.targetType,

@@ -70,11 +70,20 @@ Before a run, the user sees "Today's run":
 ## Milestones
 1. [x] Firebase project setup, App Check, hosting, "hello world" AI call (on-device + cloud fallback).
    - [x] Verify the live site on a phone (cloud path with reCAPTCHA Enterprise in production).
-2. [ ] Demo data loader + "Today's run" screen with check-in and weather. Warm up the on-device model
-   when the screen opens (first call ~10 s cold, ~1.5 s warm on an M1 8 GB).
-   - [ ] Implement morning/midday/evening alternatives and timing constraints from `docs/workout-timing.md`.
+2. [ ] "Today's run" inputs, split into small steps:
+   - [x] Demo data: anonymised Garmin export in `src/data/demo.json` (see `docs/garmin-data.md`).
+   - [x] 2a. Demo data loader (Zod-validated, relative days mapped onto today) + "Data" page to browse
+     activities, sleep, HRV and daily wellness.
+   - [ ] 2b. Today's planned session: single-day rule-based plan from recent history (no multi-week plans).
+   - [ ] 2c. Weather: Open-Meteo forecast for the planned run hour, fixed demo city (Amsterdam).
+   - [ ] 2d. "How do you feel?" check-in (great / ok / tired / sore).
+   - [ ] 2e. "Today's run" screen combining 2b–2d, replacing the test AI card.
+   - [ ] 2f. Warm up the on-device model on the first user click (first call ~10 s cold, ~1.5 s warm
+     on an M1 8 GB).
+   - [ ] 2g. Implement morning/midday/evening alternatives and timing constraints from `docs/workout-timing.md`.
 3. [ ] AI adjustment with JSON validation and safety rules.
-4. [ ] History charts.
+4. [x] History charts: "Trends" tab on the Data page (weekly distance, weekly training load, sleep,
+   HRV with baseline, resting HR, VO2 max).
 5. [ ] README: setup, how Firebase AI Logic is used, demo-mode instructions, license.
 
 Keep this checklist up to date as milestones are completed.
@@ -132,6 +141,32 @@ Keep this checklist up to date as milestones are completed.
 - [x] Linked the requirements in the MVP description and added an unchecked implementation task.
 - Validation: checked the cited research, local links and `git diff --check`. This is a requirements
   update only; workout timing is not implemented and the MVP milestones remain incomplete.
+
+### 2026-11-21 — Milestone 2 split + Data page (Claude Code)
+- [x] Split Milestone 2 into steps 2a–2f above.
+- [x] 2a: `src/data/demo.ts` (Zod schema for `demo.json`, `dayToDate()` maps relative days onto
+  today), `src/lib/format.ts`, new `/data` route (lazy-loaded) with tabs Activities / Sleep /
+  Recovery / Daily (`src/views/DataView.vue`, `src/components/data/*`), and Today/Data nav in `App.vue`.
+- [x] Fixed the anonymiser to keep repeat counts of planned-workout repeat steps
+  (`REPEAT_UNTIL_STEPS_CMPLT`: `durationValue` = step to jump back to, `targetValue` = repeats).
+- Validation: `npm run build` passes; checked all four tabs and an expanded workout in Chrome at
+  phone width with real data, with no console errors and no horizontal scroll.
+- Next: 2b (today's planned session).
+
+### 2026-11-21 — Trend charts, Milestone 4 (Claude Code)
+- [x] Added a "Trends" tab (default) to `/data` with six charts: weekly running distance and weekly
+  training load (calendar weeks; current week marked "so far"), sleep (nights + 7-day average +
+  sleep need), HRV with baseline band, resting HR (+ 7-day average), and VO2 max.
+- [x] Hand-built SVG chart with no new dependency (`src/components/charts/TimeChart.vue`, `ChartCard.vue`):
+  one y-axis, hover/keyboard crosshair tooltip (arrow keys), legend for multi-series charts,
+  "Show table" view per chart, and axis labels that drop out when they don't fit. Data prep is in `src/lib/trends.ts`.
+- [x] The "Weekly distance" summary tile now uses the same definition as the chart (average over
+  full calendar weeks).
+- Validation: `npm run build` passes; screenshots at 390 px width (iframe in headless Chrome)
+  show no clipping; tooltips checked by pointer and keyboard; no console errors.
+- Gotcha: headless Chrome (`--headless=new`) has a ~500 px minimum window width, so phone-width
+  screenshots need an iframe wrapper.
+- Merged with the teammate's workout-timing task (kept as 2g in the Milestone 2 split).
 
 ## Gotchas learned
 - **Env files:** Firebase web config goes in `.env.local`. The App Check debug token goes **only** in
