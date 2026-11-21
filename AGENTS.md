@@ -52,7 +52,7 @@ Before a run, the user sees "Today's run":
 
 ## Milestones
 1. [x] Firebase project setup, App Check, hosting, "hello world" AI call (on-device + cloud fallback).
-   - [ ] Verify the live site on a phone (cloud path with reCAPTCHA Enterprise in production).
+   - [x] Verify the live site on a phone (cloud path with reCAPTCHA Enterprise in production).
 2. [ ] Demo data loader + "Today's run" screen with check-in and weather. Warm up the on-device model
    when the screen opens (first call ~10 s cold, ~1.5 s warm on an M1 8 GB).
 3. [ ] AI adjustment with JSON validation and safety rules.
