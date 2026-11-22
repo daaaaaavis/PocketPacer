@@ -25,7 +25,7 @@ import { aiTone, tones } from './lib/tone'
           <select id="ai-tone" v-model="aiTone" class="mt-2 w-full rounded-lg border border-zinc-700 bg-zinc-950 p-2 text-sm">
             <option v-for="tone in tones" :key="tone" :value="tone">{{ tone }}</option>
           </select>
-          <p class="mt-2 text-xs text-zinc-400">Used for the next AI recommendation.</p>
+          <p class="mt-2 text-xs text-zinc-400">Used for the next AI recommendation. AI wording can vary.</p>
         </div>
       </details>
     </header>

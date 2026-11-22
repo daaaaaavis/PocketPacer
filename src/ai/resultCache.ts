@@ -1,5 +1,5 @@
 import type { BasePlan } from '../plan/basePlan'
-import { SYSTEM_PROMPT, buildAiInput, type AdjustContext, type AdjustResult, type CheckIn } from './adjust'
+import { SYSTEM_PROMPT, buildAiInput, toneInstruction, type AdjustContext, type AdjustResult, type CheckIn } from './adjust'
 
 /**
  * Saved AI results, so switching check-ins or reloading doesn't regenerate.
@@ -30,7 +30,8 @@ function hash(text: string): string {
 }
 
 function keyFor(plan: BasePlan, ctx: AdjustContext): string {
-  return PREFIX + hash(JSON.stringify(buildAiInput(plan, ctx)) + SYSTEM_PROMPT)
+  const input = buildAiInput(plan, ctx)
+  return PREFIX + hash(JSON.stringify(input) + SYSTEM_PROMPT + toneInstruction(input.response_tone))
 }
 
 export function loadResult(plan: BasePlan, ctx: AdjustContext): SavedResult | null {

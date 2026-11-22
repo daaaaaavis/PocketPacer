@@ -406,3 +406,13 @@ Read it only when you need history: current rules, decisions and milestones live
 - Validation: 15/15 unit tests (relay test checks the header); dev relay returns the header; headless Chrome
   with fake keys: wrong key → "Garmin rejected this API key…", key with "…" → "contains characters…".
   `vite preview` also uses the proxy (Vite reuses `server.proxy`), so it isn't a no-relay case.
+## 2026-11-22 — Recommendation tone prompt
+
+- Updated `src/ai/adjust.ts` to remove the always-supportive coach instruction
+  and provide explicit instructions for the selected tone in each request. Cache
+  keys in `src/ai/resultCache.ts` include that instruction so older answers are
+  not reused. The options menu explains that model wording can vary, and
+  `AfterAiCard.vue` identifies explanations written by the app after validation.
+- Validation: production build and existing unit tests pass. A live cloud and
+  on-device tone comparison remains to be performed; wording is not guaranteed.
+  No push or deployment.

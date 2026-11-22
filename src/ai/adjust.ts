@@ -30,6 +30,17 @@ export type { CheckIn }
 
 export const NOTE_MAX_LENGTH = 200
 
+export const TONE_INSTRUCTIONS: Record<Tone, string> = {
+  'Calm and supportive': 'Write gently and reassuringly, with warm encouragement.',
+  Neutral: 'Write plainly and objectively, without cheerleading or insults.',
+  Strict: 'Write in a firm, direct, no-nonsense coaching voice, using concise instructions.',
+  'Rude and explicit': 'Write as a cheeky, blunt coach. Use irreverent language and, where natural, mild profanity. Keep it playful.',
+}
+
+export function toneInstruction(tone: Tone): string {
+  return `Selected tone for the reason: ${tone}. ${TONE_INSTRUCTIONS[tone]} Apply it to the actual wording, not the workout. Never dismiss pain or fatigue, target personal traits, or encourage unsafe exercise.`
+}
+
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const CHECK_IN_TEXT: Record<CheckIn, string> = {
   great: 'The athlete says they feel great.',
@@ -84,7 +95,7 @@ export function buildAiInput(plan: BasePlan, ctx: AdjustContext) {
 
 export type AiInput = ReturnType<typeof buildAiInput>
 
-export const SYSTEM_PROMPT = `You are a supportive running coach. Code has already checked the athlete's recovery and set today's limits. Choose today's session inside those limits and explain it.
+export const SYSTEM_PROMPT = `You are a running coach. Code has already checked the athlete's recovery and set today's limits. Choose today's session inside those limits and explain it.
 
 Input (JSON):
 - planned_session: the run planned from the athlete's training history.
@@ -114,7 +125,7 @@ reason: ONE sentence, at most 25 words, to the athlete as "you".
 - HRV is a concern when it is LOWER than the baseline. Resting heart rate is a concern when it is HIGHER than usual. Give each its own direction; never write that both are low.
 - If you mention a distance, it must equal distance_km.
 
-Examples:
+Examples (illustrate facts and constraints, not the requested writing style; do not copy their tone):
 1) check_in "feel great", note null, concerns [], types ["tempo","strides","easy"], range "7-8", typical ["Keep the planned tempo run: 8 km", "Slightly shorter: 6.5 km"]
    {"session_type":"tempo","distance_km":8,"reason":"You feel great and your recovery looks normal, so keep today's 8 km tempo run as planned."}
 2) check_in "feel great", note "only have 30 minutes", concerns [], types ["long","easy","rest"], range "0-15", easy_km_in_minutes {"30 min": 4}
@@ -254,7 +265,7 @@ export async function adjustPlan(plan: BasePlan, ctx: AdjustContext, allowCloud:
   const request = {
     system: SYSTEM_PROMPT,
     schema: outputSchema(bounds, !!note),
-    prompt: `Choose today's session.\n${JSON.stringify(input)}`,
+    prompt: `Choose today's session.\n${JSON.stringify(input)}\n${toneInstruction(input.response_tone)}`,
   }
   const base: Base = { bounds, readiness: bounds.readiness, note, input, thunderstorm: warnings.some((w) => w.startsWith('THUNDERSTORM')) }
 

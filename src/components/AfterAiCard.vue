@@ -74,6 +74,7 @@ function pretty(text: string | null) {
         {{ result.session.targetPaceOrEffort }}
       </p>
       <p class="mt-2 text-sm text-zinc-100">{{ result.session.reason }}</p>
+      <p v-if="result.reasonByCode" class="mt-2 text-xs text-zinc-400">The AI's wording could not be used, so this explanation was written by the app and may not match your selected tone.</p>
 
       <!-- Debug -->
       <div class="mt-4 space-y-2 border-t border-zinc-800 pt-3 text-xs">
