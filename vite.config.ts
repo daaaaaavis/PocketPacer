@@ -19,6 +19,10 @@ export default defineConfig({
             // Forward only what Garmin needs: no browser origin, page or cookies
             for (const h of ['origin', 'referer', 'cookie']) req.removeHeader(h)
           })
+          // Lets the app tell "relay answered" apart from "no relay on this site" (src/data/garminFetch.ts)
+          proxy.on('proxyRes', (res) => {
+            res.headers['x-pocketpacer-relay'] = 'vite'
+          })
         },
       },
     },

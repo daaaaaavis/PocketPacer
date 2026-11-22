@@ -28,6 +28,9 @@ const iso = (d: Date) =>
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
+/** Both relays (Vite dev server, Vercel function) set this header on every response */
+export const RELAY_HEADER = 'x-pocketpacer-relay'
+
 async function call(path: string, init: RequestInit, attempt = 0): Promise<Response> {
   let res: Response
   try {
@@ -35,9 +38,20 @@ async function call(path: string, init: RequestInit, attempt = 0): Promise<Respo
   } catch {
     throw new GarminError('Could not reach the Garmin relay. Check your connection.', 'network')
   }
-  // Without a relay (e.g. a static host), the request falls through to the app's index.html
-  if ((res.headers.get('content-type') ?? '').includes('text/html')) {
-    throw new GarminError("The Garmin connection isn't available on this site yet. Run the app locally (npm run dev).", 'no-relay')
+  // No relay header: the request never reached a relay (e.g. a static host serving index.html,
+  // or `npm run preview`, which doesn't use the dev-server proxy)
+  if (!res.headers.get(RELAY_HEADER)) {
+    throw new GarminError(
+      "The Garmin connection isn't available on this site yet. Run the app with npm run dev.",
+      'no-relay',
+    )
+  }
+  // The relay answered, but Garmin (or its firewall) sent a web page instead of data
+  if (!res.ok && res.status !== 429 && (res.headers.get('content-type') ?? '').includes('text/html')) {
+    throw new GarminError(
+      `Garmin refused the request (HTTP ${res.status}). If your key is right, wait a few minutes and try again: repeated attempts can be blocked for a while.`,
+      'unexpected',
+    )
   }
   if (res.status === 429 && attempt < 3) {
     const body = await res.json().catch(() => ({}))
@@ -69,13 +83,18 @@ export async function fetchGarmin(
   let done = 0
   const step = (name: string) => onProgress({ done: ++done, total, step: name })
 
-  // 1. Exchange the key for a 24 h token (the response body is the token itself)
+  // 1. Exchange the key for a 24 h token (the response body is the token itself).
+  // Keys are plain ASCII; anything else (e.g. a "…" picked up while copying) can't be sent in a header.
+  const key = apiKey.trim()
+  if (!/^[\x21-\x7E]+$/.test(key)) {
+    throw new GarminError("This key contains characters a Garmin key doesn't have. Copy it again.", 'bad-key')
+  }
   const tokenRes = await call('/personalapitoken-service/personal-api/personal-api-key/token', {
     method: 'POST',
-    headers: { Accept: '*/*', Authorization: `ApiKey ${apiKey.trim()}` },
+    headers: { Accept: '*/*', Authorization: `ApiKey ${key}` },
   })
   if (tokenRes.status === 400 || tokenRes.status === 401 || tokenRes.status === 403) {
-    throw new GarminError('Garmin rejected this API key. Check that you copied all of it.', 'bad-key')
+    throw new GarminError('Garmin rejected this API key. Check that you copied all of it and that it has not expired.', 'bad-key')
   }
   if (!tokenRes.ok) throw new GarminError(`Garmin answered ${tokenRes.status} to the key exchange.`, 'unexpected')
   const token = (await tokenRes.text()).trim()

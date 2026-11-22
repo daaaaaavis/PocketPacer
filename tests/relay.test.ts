@@ -54,6 +54,7 @@ test('forwards only Authorization and Accept, and is never cached', async () => 
     assert.equal(res.status, 200)
     assert.equal(await res.text(), 'token-text')
     assert.equal(res.headers.get('cache-control'), 'no-store')
+    assert.equal(res.headers.get('x-pocketpacer-relay'), 'vercel')
     assert.equal(seen!.url, `https://personal.connectapi.garmin.com/${TOKEN}`)
     assert.equal(seen!.method, 'POST')
     assert.deepEqual([...seen!.headers.keys()].sort(), ['accept', 'authorization'])

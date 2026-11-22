@@ -394,3 +394,15 @@ Read it only when you need history: current rules, decisions and milestones live
   use; requires being logged in), with Garmin's three steps (Create Key → accept terms and choose validity →
   Create and copy; shown only once). The developer page stays as a "details" link.
 - Validation: `npm run build`; desktop screenshot of the Connect page.
+
+## 2026-11-22 — Garmin import: correct error for wrong keys (Claude Code)
+- [x] Bug (reported by the owner): a wrong key could show "The Garmin connection isn't available on this
+  site yet". The app guessed "no relay" from any HTML response, but Garmin's firewall can also answer
+  with HTML (e.g. after failed attempts).
+- [x] Both relays now set `X-PocketPacer-Relay` (Vite proxy: `vite`, Vercel function: `vercel`); only a
+  missing header means "no relay". An HTML error that did come through the relay says Garmin refused the
+  request and suggests waiting. Keys with non-ASCII characters (e.g. a copied "…") are caught before
+  sending instead of surfacing as a network error.
+- Validation: 15/15 unit tests (relay test checks the header); dev relay returns the header; headless Chrome
+  with fake keys: wrong key → "Garmin rejected this API key…", key with "…" → "contains characters…".
+  `vite preview` also uses the proxy (Vite reuses `server.proxy`), so it isn't a no-relay case.

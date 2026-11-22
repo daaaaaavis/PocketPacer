@@ -23,8 +23,11 @@ const GET_PREFIXES = [
   'biometric-service/heartRateZones/v2',
 ]
 
+/** Tells the app a relay answered (see RELAY_HEADER in src/data/garminFetch.ts) */
+const RELAY = { 'X-PocketPacer-Relay': 'vercel' }
+
 const deny = (status: number, message: string) =>
-  Response.json({ error: message }, { status, headers: { 'Cache-Control': 'no-store' } })
+  Response.json({ error: message }, { status, headers: { 'Cache-Control': 'no-store', ...RELAY } })
 
 /** The Garmin path and query, from the rewrite (?path=...) or directly from the URL */
 export function garminTarget(requestUrl: string): { path: string; query: string } {
@@ -73,6 +76,7 @@ export default {
       headers: {
         'Content-Type': upstream.headers.get('content-type') ?? 'application/json',
         'Cache-Control': 'no-store',
+        ...RELAY,
       },
     })
   },
