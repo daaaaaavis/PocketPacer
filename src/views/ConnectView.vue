@@ -111,8 +111,21 @@ function remove() {
           temporary token, reads the last 12 weeks (runs, daily stats, sleep, HRV, VO2 max, heart-rate zones),
           anonymises it here and forgets the key.
         </p>
+        <a
+          class="mt-3 inline-flex items-center gap-1 rounded-lg border border-zinc-700 px-3 py-1.5 text-sm text-zinc-200 hover:border-zinc-500"
+          href="https://connect.garmin.com/app/settings/personalApiToken"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Create a key in Garmin Connect <span aria-hidden="true">↗</span>
+        </a>
+        <ol class="mt-2 list-decimal space-y-0.5 pl-4 text-xs text-zinc-500 marker:text-zinc-600">
+          <li>Log in to Garmin Connect if asked, then select <b class="font-medium text-zinc-400">Create Key</b>.</li>
+          <li>Accept the terms and choose how long the key is valid.</li>
+          <li>Select <b class="font-medium text-zinc-400">Create</b> and copy the key: Garmin shows it only once.</li>
+        </ol>
         <p class="mt-2 text-xs text-zinc-500">
-          Create a key on Garmin's
+          Details on Garmin's
           <a class="underline hover:text-zinc-300" href="https://developer.garmin.com/gc-developer-program/personal/personal-api" target="_blank" rel="noopener noreferrer">Personal API page</a>.
           For now this works when you run the app locally (<code>npm run dev</code>); the hosted site needs its relay first.
         </p>

@@ -387,3 +387,10 @@ Read it only when you need history: current rules, decisions and milestones live
   other-site requests refused before forwarding, only two headers forwarded and no caching.
 - Validation: 12/12 unit tests pass; the relay type-checks standalone (`tsc --strict`); `npm run build`.
 - Open: confirm the rewrite routing on the first preview deploy (docs don't state precedence); owner steps in 8b.
+
+## 2026-11-22 — Direct link to Garmin's key page (Claude Code)
+- [x] Connect page: a "Create a key in Garmin Connect" button links straight to
+  `https://connect.garmin.com/app/settings/personalApiToken` (the link Garmin's own Personal API and FAQ pages
+  use; requires being logged in), with Garmin's three steps (Create Key → accept terms and choose validity →
+  Create and copy; shown only once). The developer page stays as a "details" link.
+- Validation: `npm run build`; desktop screenshot of the Connect page.
