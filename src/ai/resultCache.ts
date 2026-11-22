@@ -1,5 +1,6 @@
 import type { BasePlan } from '../plan/basePlan'
 import { SYSTEM_PROMPT, buildAiInput, type AdjustResult, type CheckIn } from './adjust'
+import type { Tone } from '../lib/tone'
 
 /**
  * Saved AI results, so switching check-ins or reloading doesn't regenerate.
@@ -29,24 +30,24 @@ function hash(text: string): string {
   return (h >>> 0).toString(16).padStart(8, '0')
 }
 
-function keyFor(plan: BasePlan, checkIn: CheckIn | null, note: string | null): string {
-  return PREFIX + hash(JSON.stringify(buildAiInput(plan, checkIn, note)) + SYSTEM_PROMPT)
+function keyFor(plan: BasePlan, checkIn: CheckIn | null, note: string | null, tone: Tone): string {
+  return PREFIX + hash(JSON.stringify(buildAiInput(plan, checkIn, note, tone)) + SYSTEM_PROMPT)
 }
 
-export function loadResult(plan: BasePlan, checkIn: CheckIn | null, note: string | null): SavedResult | null {
+export function loadResult(plan: BasePlan, checkIn: CheckIn | null, note: string | null, tone: Tone = 'Neutral'): SavedResult | null {
   try {
-    const raw = localStorage.getItem(keyFor(plan, checkIn, note))
+    const raw = localStorage.getItem(keyFor(plan, checkIn, note, tone))
     return raw ? (JSON.parse(raw) as SavedResult) : null
   } catch {
     return null
   }
 }
 
-export function saveResult(plan: BasePlan, checkIn: CheckIn | null, note: string | null, result: AdjustResult): SavedResult {
+export function saveResult(plan: BasePlan, checkIn: CheckIn | null, note: string | null, result: AdjustResult, tone: Tone = 'Neutral'): SavedResult {
   const saved = { result, savedAt: new Date().toISOString() }
   if (result.kind === 'ai') {
     try {
-      localStorage.setItem(keyFor(plan, checkIn, note), JSON.stringify(saved))
+      localStorage.setItem(keyFor(plan, checkIn, note, tone), JSON.stringify(saved))
     } catch {
       /* storage full or unavailable: keep it for this session only */
     }
@@ -55,8 +56,8 @@ export function saveResult(plan: BasePlan, checkIn: CheckIn | null, note: string
 }
 
 /** Saved results for every check-in option of this plan and note (null where nothing is saved). */
-export function loadAll(plan: BasePlan, note: string | null): { checkIn: CheckIn | null; saved: SavedResult | null }[] {
-  return CHECK_IN_ORDER.map((checkIn) => ({ checkIn, saved: loadResult(plan, checkIn, note) }))
+export function loadAll(plan: BasePlan, note: string | null, tone: Tone = 'Neutral'): { checkIn: CheckIn | null; saved: SavedResult | null }[] {
+  return CHECK_IN_ORDER.map((checkIn) => ({ checkIn, saved: loadResult(plan, checkIn, note, tone) }))
 }
 
 export function clearAll(): void {

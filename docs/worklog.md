@@ -207,3 +207,24 @@ Read it only when you need history: current rules, decisions and milestones live
   dropped the outdated "next implement 2b" line from the Data section; added gotchas (small-model
   behaviour, 60 s timeout, headless Chrome width) and commands (Garmin refresh, AI evaluation).
 - Validation: `git diff --check`; checked that all 14 previous entries are present here.
+# 2026-11-22 — Updated local preview
+
+- Reset the local testing branch to the latest fetched main and preserved the prior
+  preview in backup branch `backup/todays-run-preview-20261122` and a named stash.
+- Added a persistent AI tone selector and time-of-day choices; midday and evening
+  use an easy alternative enforced by the existing safety rules. Cached answers
+  are separated by tone and selected slot. Changed `src/App.vue`,
+  `src/lib/tone.ts`, `src/views/TodayView.vue`, `src/plan/timing.ts`,
+  `src/components/AdjustCard.vue`, `src/ai/adjust.ts` and `src/ai/resultCache.ts`.
+- Validation: production build and timing checks for morning, later slots and
+  rest pass. Full bedtime, forecast, live AI tone and
+  browser checks remain; timing milestone remains open. No push to main.
+# 2026-11-22 — Time and check-in distance
+
+- Updated `src/plan/timing.ts` and `src/views/TodayView.vue` so the displayed
+  plan and AI bounds use cumulative time-of-day and check-in distance factors.
+  Morning/midday/evening use 100%/90%/75%; great/OK/tired use 100%/85%/60%.
+  Soreness and adjusted runs below 2 km result in rest. Saved comparisons use
+  each check-in's own plan. Added `tests/timing.test.ts`.
+- Validation: production build and timing tests pass. The factors are preview
+  heuristics; full timing and weather requirements remain open. No push.

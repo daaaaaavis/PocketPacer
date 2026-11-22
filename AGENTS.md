@@ -90,6 +90,8 @@ Before a run, the user sees "Today's run":
 - **Charts are hand-built SVG** (`src/components/charts/`), no chart library.
 - **Today screen** shows Before AI (plan), check-in + note, After AI with a debug view, and a
   comparison of saved answers. Desktop gets two columns; phone stays single column.
+- Local test preview adds a tone selector and morning/midday/evening choices. Later slots use
+  an easy alternative; full timing, bedtime and weather requirements remain incomplete.
 - **AI quality is measured** with `src/dev/evalAdjust.ts` (dev-only, not bundled): run it after prompt
   or rule changes and compare flags.
 

@@ -5,6 +5,7 @@ import { allowCloud, cloudAllowed, revokeCloud } from '../ai/consent'
 import { checkDeviceModel, downloadDeviceModel, type DeviceStatus } from '../ai/hybrid'
 import type { BasePlan } from '../plan/basePlan'
 import CloudConsentDialog from './CloudConsentDialog.vue'
+import { aiTone } from '../lib/tone'
 
 /**
  * Check-in + "Adjust with AI". The parent owns the check-in (v-model) and the result:
@@ -70,7 +71,7 @@ async function run() {
   busy.value = true
   emit('busy', true)
   try {
-    emit('result', await adjustPlan(props.plan, checkIn.value, cloudAllowed.value, note.value))
+    emit('result', await adjustPlan(props.plan, checkIn.value, cloudAllowed.value, note.value, aiTone.value))
   } finally {
     busy.value = false
     emit('busy', false)

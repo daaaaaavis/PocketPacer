@@ -4,6 +4,7 @@ import { boundsFor, type Bounds, type Readiness } from '../plan/options'
 import { applySafetyRules, type CheckIn, type Session } from '../plan/safety'
 import { recoverySignals } from '../plan/signals'
 import { generateStructured, type AiResult } from './hybrid'
+import type { Tone } from '../lib/tone'
 
 export type { CheckIn }
 
@@ -44,13 +45,14 @@ const READINESS_TEXT: Record<Readiness, string> = {
 const cleanNote = (note: string | null | undefined) => (note ?? '').trim().slice(0, NOTE_MAX_LENGTH) || null
 
 /** The exact input the model sees. Every field is described in SYSTEM_PROMPT below. */
-export function buildAiInput(plan: BasePlan, checkIn: CheckIn | null, note: string | null = null) {
+export function buildAiInput(plan: BasePlan, checkIn: CheckIn | null, note: string | null = null, tone: Tone = 'Neutral') {
   const s = plan.stats
   const signals = recoverySignals(plan)
   const text = cleanNote(note)
   const b = boundsFor(plan, checkIn, !!text)
   const pace = plan.easyPaceSecPerKm
   return {
+    response_tone: tone,
     planned_session: `${plan.title}, ${plan.distanceKm} km (${WEEKDAYS[s.weekday]}). ${plan.reasons[0] ?? ''}`.trim(),
     check_in: checkIn ? CHECK_IN_TEXT[checkIn] : 'No check-in given.',
     athlete_note: text,
@@ -90,6 +92,7 @@ How to choose:
 - For rest, distance_km is 0.
 
 reason: ONE sentence, at most 25 words, to the athlete as "you".
+- Follow response_tone: calm and supportive, neutral, strict, or playfully rude and explicit (mild profanity allowed). Never dismiss pain or fatigue, attack personal traits, or encourage ignoring limits.
 - If check_in says how they feel, mention it. If there is a note, respond to it.
 - Mention the most important fact from recovery_concerns, or say recovery looks normal if it is empty.
 - Only use facts from the input. Never invent facts or change their direction (BELOW stays below, HIGHER stays higher).
@@ -232,9 +235,10 @@ export async function adjustPlan(
   checkIn: CheckIn | null,
   allowCloud: boolean,
   rawNote: string | null = null,
+  tone: Tone = 'Neutral',
 ): Promise<AdjustResult> {
   const note = cleanNote(rawNote)
-  const input = buildAiInput(plan, checkIn, note)
+  const input = buildAiInput(plan, checkIn, note, tone)
   const bounds = boundsFor(plan, checkIn, !!note)
   const request = {
     system: SYSTEM_PROMPT,
