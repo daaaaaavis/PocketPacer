@@ -78,9 +78,14 @@ export interface StructuredRequest {
  * Structured JSON generation with the same hybrid/consent rules as `generate()`.
  * Returns the raw text; the caller parses and validates it.
  */
-export async function generateStructured(req: StructuredRequest, allowCloud: boolean): Promise<AiResult> {
+/** false = on-device only, true = prefer on-device with cloud fallback, 'cloud-only' = testing the cloud path */
+export type CloudPolicy = boolean | 'cloud-only'
+
+export async function generateStructured(req: StructuredRequest, allowCloud: CloudPolicy): Promise<AiResult> {
   const model = getGenerativeModel(ai, {
-    mode: allowCloud ? InferenceMode.PREFER_ON_DEVICE : InferenceMode.ONLY_ON_DEVICE,
+    mode: allowCloud === 'cloud-only'
+      ? InferenceMode.ONLY_IN_CLOUD
+      : allowCloud ? InferenceMode.PREFER_ON_DEVICE : InferenceMode.ONLY_ON_DEVICE,
     onDeviceParams: {
       createOptions: {
         ...createOptions,

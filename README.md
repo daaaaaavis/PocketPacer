@@ -1,19 +1,85 @@
 # Pocket Pacer
 
-Adjusts today's planned run to your training, sleep, weather and how you feel, using
-**Firebase AI Logic hybrid inference**: Gemini Nano on-device in Chrome when available,
-cloud Gemini as an opt-in fallback.
+Adjusts today's planned run to your training, recovery, the weather and how you feel, using
+**Firebase AI Logic hybrid inference**: Gemini Nano on-device in Chrome when available, cloud Gemini
+as an opt-in fallback.
 
-> Work in progress for the #BuildHybridAI 2026 hackathon. Full docs coming.
+Built for the #BuildHybridAI 2026 hackathon. **Live:** https://pocketpacer-b4e48.web.app
 
-## How the AI runs
+## Try it (no account needed)
 
-1. On load, the app asks Chrome whether the on-device model is `available`, `downloadable` or unavailable.
-2. If it's downloadable, you can download it from the app (Chrome stores it once, shared across sites).
-3. Without your consent, the app uses `InferenceMode.ONLY_ON_DEVICE`, so nothing leaves your device.
-4. If on-device isn't possible, the app asks before using the cloud. If you agree, it uses
-   `InferenceMode.PREFER_ON_DEVICE` (on-device first, cloud Gemini fallback). If you decline, it shows the plan without AI.
-5. Every result shows whether it came from **On-device** or **Cloud**.
+The app runs in **demo mode** by default, on 12 weeks of anonymised data from a real runner's watch,
+so you don't need a Garmin account or any login.
+
+1. Open the live site, or run it locally (see [Setup](#setup)).
+2. **Today** shows the planned session, computed from the training history, with the reasons and the
+   key recovery numbers.
+3. Pick how you feel (Great / OK / Tired / Sore). Optionally add a note such as "only have 30 minutes" or
+   "left calf feels tight".
+4. Tap **Adjust with AI**. The adjusted session appears with a one-sentence reason and a badge showing
+   whether it ran **On-device** or in the **Cloud**. The debug section shows exactly what the model
+   saw and answered.
+5. **Data** shows the history behind it: trend charts plus activities, sleep, recovery and daily stats.
+
+For on-device AI, use desktop Chrome 139+ on supported hardware (see [On-device AI](#on-device-ai-optional)).
+On phones and other browsers the app asks before using cloud AI.
+
+## How it decides
+
+```
+training history ──► base plan (rules) ──► limits (rules) ──► AI chooses within limits ──► safety rules ──► today's run
+check-in, note, weather ─────────────────────┘                       ▲
+recovery (HRV, sleep, resting HR) ── statements with verdicts ───────┘
+```
+
+1. **Base plan, no AI** (`src/plan/basePlan.ts`): a single-day session from recent training. Examples:
+   easy after a hard day, a long run at the weekend, quality work after 3+ easy days. Distance follows a
+   weekly target capped at +10% per week. Heart-rate targets use your own zones; pace targets come
+   from your own pace-to-heart-rate trend.
+2. **Limits, no AI** (`src/plan/options.ts`): readiness (good / somewhat reduced / poor) comes from the
+   recovery signals and check-in, and decides the allowed session types and distance range.
+3. **The AI chooses** the session type, exact distance and reason within those limits. It also reads the
+   free-text note, which rules can't: time limits become distances, and the note is classified
+   (time limit, tightness, illness or pain, wants more).
+4. **Safety rules run after the AI and always win** (`src/plan/safety.ts`): never longer than planned,
+   weekly increase capped at about 10%, never harder than planned, illness or pain with reduced
+   readiness means rest, rest is always allowed.
+
+## How Firebase AI Logic is used
+
+- **Hybrid inference** via `getGenerativeModel` with `InferenceMode`
+  ([src/ai/hybrid.ts](src/ai/hybrid.ts)):
+  - Without consent: `ONLY_ON_DEVICE`, so nothing leaves the device.
+  - With the user's consent: `PREFER_ON_DEVICE`, so Gemini Nano runs first and cloud Gemini
+    (`gemini-3.5-flash-lite`) is the fallback.
+  - If the user declines, the plan is shown with the safety rules only.
+- **Structured output on both paths with one JSON Schema:** `onDeviceParams.promptOptions.responseConstraint`
+  on-device and `inCloudParams.generationConfig.responseJsonSchema` in the cloud. The system
+  instruction goes in as an initial system prompt on-device and as `systemInstruction` in the cloud.
+- **Validation** ([src/ai/adjust.ts](src/ai/adjust.ts)):
+  - Every answer is checked with Zod, range checks and consistency checks. For example, the
+    reason must not call a high resting heart rate "low".
+  - A rejected answer gets one retry that tells the model what was wrong. After that, the app falls
+    back to the plan.
+  - A model call times out after 60 s.
+- **Source badge:** every result shows whether it came from on-device or cloud.
+- **App Check** with reCAPTCHA Enterprise protects the backend; debug tokens are used in development.
+
+Designed for a small on-device model: it never sees raw watch data. Code turns the numbers into short
+statements with the verdict included ("HRV 50 ms is BELOW the personal baseline of 55–76 ms"), sets the
+limits, and gives worked examples. A dev-only evaluation script
+([src/dev/evalAdjust.ts](src/dev/evalAdjust.ts)) runs dozens of cases through the real model and flags
+answers that don't make sense.
+
+## Privacy
+
+- **Only summaries go to the model:** no raw Garmin data, names, IDs or locations. Cloud AI is used
+  only after explicit consent.
+- **Anonymised demo data:** names, IDs, GPS, place names, real dates, weight and age are removed by an
+  allowlist ([docs/garmin-data.md](docs/garmin-data.md)).
+- **Fixed demo city for weather:** forecasts come from [Open-Meteo](https://open-meteo.com) for
+  Amsterdam, never from your location. Requests contain no user data.
+- **Saved AI answers** stay in your browser (localStorage).
 
 ## Setup
 
@@ -24,16 +90,30 @@ Requirements: Node 22+, a Firebase project, and the Firebase CLI (`npm i -g fire
    - **AI Logic**: get started with the **Gemini Developer API**.
    - **App Check**: register the web app with **reCAPTCHA Enterprise** and copy the site key.
 2. `cp .env.example .env.local` and fill in the values. `.env.local` is gitignored.
-3. `npm install && npm run dev`
+3. `npm install && npm run dev` (http://localhost:5173)
 4. Open the browser console, copy the `AppCheck debug token`, and add it in
-   Firebase console > App Check > Apps > **Manage debug tokens**. Paste it into
-   `VITE_APPCHECK_DEBUG_TOKEN` so it stays the same across restarts.
+   Firebase console > App Check > Apps > **Manage debug tokens**. Put it in
+   `.env.development.local` as `VITE_APPCHECK_DEBUG_TOKEN` (only the dev server loads that file, so it
+   never ends up in a production build).
 
 ### On-device AI (optional)
 
-Desktop Chrome 139+ on supported hardware. Check with `await LanguageModel.availability()`
-in the DevTools console. If `LanguageModel` is undefined, enable
-`chrome://flags/#prompt-api-for-gemini-nano-multimodal-input` and restart Chrome.
+Desktop Chrome 139+ on supported hardware, with about 22 GB of free disk space for the model download.
+Check with `await LanguageModel.availability()` in the DevTools console. If `LanguageModel` is
+undefined, enable `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input` and restart Chrome. The
+app offers the model download when Chrome reports it as downloadable.
+
+### Your own Garmin data (optional, developers only)
+
+The demo data was produced by two local scripts using the read-only Garmin Connect Personal API. Put your
+key in `.env.garmin.local` (gitignored) as `GARMIN_API_KEY=...`, then:
+
+```sh
+node --env-file=.env.garmin.local scripts/garmin-export.mjs   # raw data into gitignored garmin-raw/
+node scripts/garmin-anonymise.mjs                            # anonymised src/data/demo.json
+```
+
+Check the output before committing it (see [docs/garmin-data.md](docs/garmin-data.md)).
 
 ## Deploy
 
@@ -42,6 +122,18 @@ firebase login
 firebase use --add      # pick your project
 npm run build && firebase deploy --only hosting
 ```
+
+## Project structure
+
+| Path | What |
+|---|---|
+| `src/plan/` | Base plan, readiness limits, recovery signals, safety rules (no AI) |
+| `src/ai/` | Firebase AI Logic hybrid calls, the AI adjustment, saved results, consent |
+| `src/data/` | Demo data loader (Zod-validated), Open-Meteo weather |
+| `src/components/`, `src/views/` | Today and Data screens, charts |
+| `src/dev/evalAdjust.ts` | Dev-only evaluation of the AI adjustment (not in the bundle) |
+| `scripts/` | Garmin export and anonymiser (local only) |
+| `docs/` | Data reference, hackathon rules summary, workout-timing requirements, work log |
 
 ## License
 

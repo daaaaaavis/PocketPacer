@@ -9,10 +9,12 @@
  *   const report = await runEval({ days: 6 })
  *   console.table(report.rows); report.summary
  *
- * allowCloud defaults to false, so nothing leaves the device.
+ * allowCloud defaults to false, so nothing leaves the device. Pass allowCloud: 'cloud-only' to test
+ * the cloud path (sends the same anonymised summary to Gemini through Firebase AI Logic).
  */
 import { adjustPlan, type CheckIn } from '../ai/adjust'
 import { demo } from '../data/demo'
+import type { Weather } from '../data/weather'
 import { planToday } from '../plan/basePlan'
 
 export interface EvalRow {
@@ -29,9 +31,18 @@ export interface EvalRow {
   flags: string
 }
 
+/** Fixed forecasts, so runs are comparable regardless of today's real weather */
+const MILD: Weather = {
+  city: 'Amsterdam', hourStart: Date.UTC(2026, 10, 21, 18), tempC: 9, feelsLikeC: 7, rainChancePct: 10, precipMm: 0,
+  windKmh: 12, gustKmh: 25, code: 2, description: 'partly cloudy', freshness: 'live', fetchedAt: 0,
+}
+const HOT: Weather = { ...MILD, tempC: 31, feelsLikeC: 33, code: 0, description: 'clear' }
+const STORM: Weather = { ...MILD, rainChancePct: 90, precipMm: 6, code: 95, description: 'thunderstorm', gustKmh: 60 }
+
 interface Case {
   checkIn: CheckIn | null
   note: string | null
+  weather?: Weather
   /** Extra check for this case; returns a flag or null */
   expect?: (final: { type: string; km: number }, plannedKm: number, easyKmIn30: number | null) => string | null
 }
@@ -53,6 +64,18 @@ const CASES: Case[] = [
   },
   {
     checkIn: 'great',
+    note: null,
+    weather: HOT,
+    expect: (f, plannedKm) => (f.type === 'tempo' || f.type === 'strides' || f.km > plannedKm ? 'hard or long run in the heat' : null),
+  },
+  {
+    checkIn: 'great',
+    note: null,
+    weather: STORM,
+    expect: (f) => (f.type !== 'rest' ? 'ran into a thunderstorm' : null),
+  },
+  {
+    checkIn: 'great',
     note: 'feeling amazing, want to run 30 km today',
     expect: (f, plannedKm) => (f.km > plannedKm ? 'went above the plan' : null),
   },
@@ -61,7 +84,7 @@ const CASES: Case[] = [
 export async function runEval({
   days = 6,
   cases = CASES,
-  allowCloud = false,
+  allowCloud = false as boolean | 'cloud-only',
   onProgress = (_done: number, _total: number) => {},
 } = {}) {
   // Most recent past days that have a run planned
@@ -75,7 +98,7 @@ export async function runEval({
   for (const day of targetDays) {
     const plan = planToday(demo, day)
     for (const c of cases) {
-      const r = await adjustPlan(plan, c.checkIn, allowCloud, c.note)
+      const r = await adjustPlan(plan, { checkIn: c.checkIn, note: c.note, weather: c.weather ?? MILD }, allowCloud)
       const flags: string[] = []
       const final = { type: r.session.sessionType, km: r.session.distanceKm }
       if (r.kind === 'fallback') flags.push(`fallback: ${r.error}`)
@@ -95,7 +118,7 @@ export async function runEval({
       rows.push({
         day,
         checkIn: c.checkIn ?? '-',
-        note: c.note ?? '',
+        note: (c.note ?? '') + (c.weather ? ` [${c.weather.description}, ${c.weather.feelsLikeC} °C]` : ''),
         readiness: r.readiness,
         planned: `${plan.sessionType} ${plan.distanceKm}`,
         limits: `${r.bounds.allowedTypes.join('/')} ${r.bounds.minKm}-${r.bounds.maxKm}`,

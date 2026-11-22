@@ -1,12 +1,11 @@
 import type { BasePlan } from '../plan/basePlan'
-import { SYSTEM_PROMPT, buildAiInput, type AdjustResult, type CheckIn } from './adjust'
-import type { Tone } from '../lib/tone'
+import { SYSTEM_PROMPT, buildAiInput, type AdjustContext, type AdjustResult, type CheckIn } from './adjust'
 
 /**
  * Saved AI results, so switching check-ins or reloading doesn't regenerate.
  *
  * The key is a hash of exactly what the model receives (input + system prompt), so a new
- * day, different data or a changed prompt automatically gets a fresh answer. Stored in this
+ * day, different data, note, forecast or prompt automatically gets a fresh answer. Stored in this
  * browser only (localStorage); failures are ignored and the app works without it.
  * Only real AI answers are saved, not fallbacks.
  */
@@ -30,24 +29,24 @@ function hash(text: string): string {
   return (h >>> 0).toString(16).padStart(8, '0')
 }
 
-function keyFor(plan: BasePlan, checkIn: CheckIn | null, note: string | null, tone: Tone): string {
-  return PREFIX + hash(JSON.stringify(buildAiInput(plan, checkIn, note, tone)) + SYSTEM_PROMPT)
+function keyFor(plan: BasePlan, ctx: AdjustContext): string {
+  return PREFIX + hash(JSON.stringify(buildAiInput(plan, ctx)) + SYSTEM_PROMPT)
 }
 
-export function loadResult(plan: BasePlan, checkIn: CheckIn | null, note: string | null, tone: Tone = 'Neutral'): SavedResult | null {
+export function loadResult(plan: BasePlan, ctx: AdjustContext): SavedResult | null {
   try {
-    const raw = localStorage.getItem(keyFor(plan, checkIn, note, tone))
+    const raw = localStorage.getItem(keyFor(plan, ctx))
     return raw ? (JSON.parse(raw) as SavedResult) : null
   } catch {
     return null
   }
 }
 
-export function saveResult(plan: BasePlan, checkIn: CheckIn | null, note: string | null, result: AdjustResult, tone: Tone = 'Neutral'): SavedResult {
+export function saveResult(plan: BasePlan, ctx: AdjustContext, result: AdjustResult): SavedResult {
   const saved = { result, savedAt: new Date().toISOString() }
   if (result.kind === 'ai') {
     try {
-      localStorage.setItem(keyFor(plan, checkIn, note, tone), JSON.stringify(saved))
+      localStorage.setItem(keyFor(plan, ctx), JSON.stringify(saved))
     } catch {
       /* storage full or unavailable: keep it for this session only */
     }
@@ -55,9 +54,9 @@ export function saveResult(plan: BasePlan, checkIn: CheckIn | null, note: string
   return saved
 }
 
-/** Saved results for every check-in option of this plan and note (null where nothing is saved). */
-export function loadAll(plan: BasePlan, note: string | null, tone: Tone = 'Neutral'): { checkIn: CheckIn | null; saved: SavedResult | null }[] {
-  return CHECK_IN_ORDER.map((checkIn) => ({ checkIn, saved: loadResult(plan, checkIn, note, tone) }))
+/** Saved results for every check-in option, with the same note and weather (null where nothing is saved). */
+export function loadAll(plan: BasePlan, ctx: Omit<AdjustContext, 'checkIn'>): { checkIn: CheckIn | null; saved: SavedResult | null }[] {
+  return CHECK_IN_ORDER.map((checkIn) => ({ checkIn, saved: loadResult(plan, { ...ctx, checkIn }) }))
 }
 
 export function clearAll(): void {

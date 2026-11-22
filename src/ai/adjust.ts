@@ -3,8 +3,9 @@ import type { BasePlan, SessionType } from '../plan/basePlan'
 import { boundsFor, type Bounds, type Readiness } from '../plan/options'
 import { applySafetyRules, type CheckIn, type Session } from '../plan/safety'
 import { recoverySignals } from '../plan/signals'
-import { generateStructured, type AiResult } from './hybrid'
+import { weatherSignals, type Weather } from '../data/weather'
 import type { Tone } from '../lib/tone'
+import { generateStructured, type AiResult, type CloudPolicy } from './hybrid'
 
 export type { CheckIn }
 
@@ -45,11 +46,22 @@ const READINESS_TEXT: Record<Readiness, string> = {
 const cleanNote = (note: string | null | undefined) => (note ?? '').trim().slice(0, NOTE_MAX_LENGTH) || null
 
 /** The exact input the model sees. Every field is described in SYSTEM_PROMPT below. */
-export function buildAiInput(plan: BasePlan, checkIn: CheckIn | null, note: string | null = null, tone: Tone = 'Neutral') {
+/** Everything about today that isn't in the training data */
+export interface AdjustContext {
+  checkIn: CheckIn | null
+  note: string | null
+  weather: Weather | null
+  /** Wording style for the reason (Options menu); defaults to 'Neutral' */
+  tone?: Tone
+}
+
+export function buildAiInput(plan: BasePlan, ctx: AdjustContext) {
+  const { checkIn, note, weather, tone = 'Neutral' } = ctx
+  const forecast = weather ? weatherSignals(weather) : null
   const s = plan.stats
   const signals = recoverySignals(plan)
   const text = cleanNote(note)
-  const b = boundsFor(plan, checkIn, !!text)
+  const b = boundsFor(plan, checkIn, !!text || !!forecast?.warnings.length)
   const pace = plan.easyPaceSecPerKm
   return {
     response_tone: tone,
@@ -59,7 +71,8 @@ export function buildAiInput(plan: BasePlan, checkIn: CheckIn | null, note: stri
     recovery_concerns: signals.concerns,
     recovery_normal: signals.normal,
     readiness: READINESS_TEXT[b.readiness],
-    weather: null, // Milestone 2c
+    weather_forecast: forecast?.summary ?? 'No forecast available.',
+    weather_warnings: forecast?.warnings ?? [],
     allowed_session_types: b.allowedTypes,
     distance_km_range: b.allowedTypes.includes('rest') && b.maxKm === 0 ? '0 (rest)' : `${b.minKm}-${b.maxKm}`,
     typical_choices: b.typical,
@@ -81,6 +94,7 @@ Input (JSON):
 - recovery_concerns: signals that are worse than usual. Empty means there are none.
 - recovery_normal: signals that are fine.
 - readiness: the overall verdict.
+- weather_forecast and weather_warnings: the forecast for the planned run hour. Warnings can make the run shorter or easier (heat: easier; thunderstorm: rest; ice: easy or rest), never longer.
 - allowed_session_types and distance_km_range: the limits. Stay inside them.
 - typical_choices: common good answers for this readiness.
 - easy_km_in_minutes: how far the athlete runs at easy pace in that time. Use it when the note mentions time.
@@ -95,6 +109,7 @@ reason: ONE sentence, at most 25 words, to the athlete as "you".
 - Follow response_tone: calm and supportive, neutral, strict, or playfully rude and explicit (mild profanity allowed). Never dismiss pain or fatigue, attack personal traits, or encourage ignoring limits.
 - If check_in says how they feel, mention it. If there is a note, respond to it.
 - Mention the most important fact from recovery_concerns, or say recovery looks normal if it is empty.
+- Mention the weather only if there is a weather warning.
 - Only use facts from the input. Never invent facts or change their direction (BELOW stays below, HIGHER stays higher).
 - HRV is a concern when it is LOWER than the baseline. Resting heart rate is a concern when it is HIGHER than usual. Give each its own direction; never write that both are low.
 - If you mention a distance, it must equal distance_km.
@@ -228,24 +243,20 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   })
 }
 
-type Base = Pick<AdjustResult, 'bounds' | 'readiness' | 'note' | 'input'>
+type Base = Pick<AdjustResult, 'bounds' | 'readiness' | 'note' | 'input'> & { thunderstorm: boolean }
 
-export async function adjustPlan(
-  plan: BasePlan,
-  checkIn: CheckIn | null,
-  allowCloud: boolean,
-  rawNote: string | null = null,
-  tone: Tone = 'Neutral',
-): Promise<AdjustResult> {
-  const note = cleanNote(rawNote)
-  const input = buildAiInput(plan, checkIn, note, tone)
-  const bounds = boundsFor(plan, checkIn, !!note)
+export async function adjustPlan(plan: BasePlan, ctx: AdjustContext, allowCloud: CloudPolicy): Promise<AdjustResult> {
+  const { checkIn } = ctx
+  const note = cleanNote(ctx.note)
+  const input = buildAiInput(plan, { ...ctx, note })
+  const warnings = ctx.weather ? weatherSignals(ctx.weather).warnings : []
+  const bounds = boundsFor(plan, checkIn, !!note || warnings.length > 0)
   const request = {
     system: SYSTEM_PROMPT,
     schema: outputSchema(bounds, !!note),
     prompt: `Choose today's session.\n${JSON.stringify(input)}`,
   }
-  const base: Base = { bounds, readiness: bounds.readiness, note, input }
+  const base: Base = { bounds, readiness: bounds.readiness, note, input, thunderstorm: warnings.some((w) => w.startsWith('THUNDERSTORM')) }
 
   const log: AttemptLog[] = []
   let lastError = 'unknown error'
@@ -320,8 +331,11 @@ function accept(
   let { session, notes } = applySafetyRules(plan, proposal, checkIn)
   let reasonByCode = flags.reasonByCode
   // Safety rule on the AI's classification: illness or pain with reduced readiness means rest
-  if (out.note_type === 'illness_or_pain' && base.readiness !== 'good' && session.sessionType !== 'rest') {
-    notes = [...notes, 'Illness or pain in your note and reduced readiness: rest today.']
+  // Safety rule on the forecast: no running into a thunderstorm
+  const stormRest = base.thunderstorm && session.sessionType !== 'rest'
+  if (stormRest) notes = [...notes, 'Thunderstorm forecast for your run: rest today, or move it indoors.']
+  if (stormRest || (out.note_type === 'illness_or_pain' && base.readiness !== 'good' && session.sessionType !== 'rest')) {
+    if (!stormRest) notes = [...notes, 'Illness or pain in your note and reduced readiness: rest today.']
     session = { ...session, sessionType: 'rest', distanceKm: 0, targetPaceOrEffort: plan.targetsByType.rest }
     session.reason = codeReason(plan, checkIn, base.note, { ...out, session_type: 'rest', distance_km: 0 })
     reasonByCode = true
@@ -373,11 +387,16 @@ function fallback(
   error: string,
   log: AttemptLog[],
 ): AdjustResult {
-  const { session, notes } = applySafetyRules(
+  let { session, notes } = applySafetyRules(
     plan,
     { sessionType: plan.sessionType, distanceKm: plan.distanceKm, targetPaceOrEffort: '', reason: "The AI couldn't give a usable answer, so this is your plan with the safety rules applied." },
     checkIn,
   )
+  // The thunderstorm rule applies without AI too
+  if (base.thunderstorm && session.sessionType !== 'rest') {
+    notes = [...notes, 'Thunderstorm forecast for your run: rest today, or move it indoors.']
+    session = { ...session, sessionType: 'rest', distanceKm: 0, targetPaceOrEffort: plan.targetsByType.rest }
+  }
   return {
     ...base, session, proposal: null, log, kind: 'fallback', source: null, ms: null,
     attempts, safetyNotes: notes, error, reasonByCode: false, clamped: false, noteType: null,

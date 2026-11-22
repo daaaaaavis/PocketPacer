@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { weatherSignals, type Weather } from '../data/weather'
 import type { BasePlan, PlanStep } from '../plan/basePlan'
 import { hoursMinutes, pace } from '../lib/format'
 
-const props = defineProps<{ plan: BasePlan }>()
+const props = defineProps<{ plan: BasePlan; weather: Weather | null | 'loading'; runHour: Date }>()
+
+const forecast = computed(() => (props.weather && props.weather !== 'loading' ? weatherSignals(props.weather) : null))
+const hourText = computed(() => props.runHour.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }))
 
 const s = computed(() => props.plan.stats)
 
@@ -87,6 +91,18 @@ const facts = computed(() => {
       </template>
     </p>
     <p class="mt-2 text-sm text-zinc-400">{{ plan.effort }}</p>
+
+    <div class="mt-4 rounded-lg bg-zinc-950 px-3 py-2.5 text-sm" aria-live="polite">
+      <p class="text-xs text-zinc-500">Weather at {{ hourText }} (demo city)</p>
+      <p v-if="weather === 'loading'" class="mt-0.5 text-zinc-500">Loading forecast…</p>
+      <p v-else-if="!forecast" class="mt-0.5 text-zinc-500">Forecast unavailable: the AI will plan without it.</p>
+      <template v-else>
+        <p class="mt-0.5 text-zinc-200">{{ forecast.summary.replace(/^\d\d:\d\d in /, '') }}</p>
+        <p v-for="w in forecast.warnings" :key="w" class="mt-1 flex items-start gap-1.5 text-xs text-amber-300">
+          <span class="mt-1 size-1.5 shrink-0 rounded-full bg-amber-400" aria-hidden="true" />{{ w }}
+        </p>
+      </template>
+    </div>
 
     <ol v-if="plan.steps.length > 1" class="mt-3 space-y-1">
       <li v-for="(st, i) in plan.steps" :key="i" class="rounded-lg bg-zinc-950 px-3 py-2 text-sm">

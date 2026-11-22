@@ -54,7 +54,10 @@ Before a run, the user sees "Today's run":
 - **Optional:** our own data via the Garmin Connect Personal API (personal use, read-only). The key is
   exchanged for a 24h access token (no refresh). Keep it as a local dev script that writes the JSON;
   never ship the key.
-- **Weather:** Open-Meteo (free, no key), forecast for the planned run hour, fixed demo city (Amsterdam).
+- **Weather:** Open-Meteo (free, no key), forecast for the chosen slot's hour (the usual start hour from
+  history if it falls in that slot, otherwise 07:00 / 12:00 / 18:00), fixed demo city (Amsterdam). Requested in UTC so no user time zone is
+  sent; cached 30 min; labelled when cached or unavailable. Warnings (heat, cold, ice, storm, heavy rain,
+  wind) open the AI's limits (no minimum, rest allowed) and go into its input.
 
 ## AI design
 - **Plan first, AI second.** `src/plan/basePlan.ts` builds today's session with fixed rules; the AI
@@ -72,7 +75,7 @@ Before a run, the user sees "Today's run":
 - **Hard-coded safety rules** (`src/plan/safety.ts`), applied after the AI and never overridden by it:
   never longer than planned, weekly increase capped at ~10%, never a harder session type, "sore" or
   2+ recovery concerns → rest or easy at ≤ half the plan, "tired" → no tempo/strides, illness or pain
-  in the note with reduced readiness → rest, rest is always allowed.
+  in the note with reduced readiness → rest, thunderstorm forecast → rest, rest is always allowed.
 - Only send summarised, non-identifying values to the cloud.
 - Show in the UI whether the result came from on-device or cloud.
 - **Cloud is opt-in:** without consent use `InferenceMode.ONLY_ON_DEVICE`; after consent use
@@ -91,7 +94,10 @@ Before a run, the user sees "Today's run":
 - **Today screen** shows Before AI (plan), check-in + note, After AI with a debug view, and a
   comparison of saved answers. Desktop gets two columns; phone stays single column.
 - Local test preview adds a tone selector and morning/midday/evening choices. Later slots use
-  an easy alternative; full timing, bedtime and weather requirements remain incomplete.
+  an easy alternative; the forecast follows the chosen slot. Bedtime and the remaining timing
+  requirements are still incomplete.
+- **The AI context** is one object: `adjustPlan(plan, { checkIn, note, weather, tone }, allowCloud)`;
+  saved results are keyed by the full model input, so slot, tone and forecast each get their own answer.
 - **AI quality is measured** with `src/dev/evalAdjust.ts` (dev-only, not bundled): run it after prompt
   or rule changes and compare flags.
 
@@ -110,17 +116,19 @@ Before a run, the user sees "Today's run":
    - [x] 2a. Demo data loader (Zod-validated, relative days mapped onto today) + "Data" page to browse
      activities, sleep, HRV and daily wellness.
    - [x] 2b. Today's planned session: single-day rule-based plan from recent history (no multi-week plans).
-   - [ ] 2c. Weather: Open-Meteo forecast for the planned run hour, fixed demo city (Amsterdam).
+   - [x] 2c. Weather: Open-Meteo forecast for the planned run hour, fixed demo city (Amsterdam), shown on the
+     plan card and passed to the AI (`src/data/weather.ts`).
    - [x] 2d. "How do you feel?" check-in (great / ok / tired / sore), in `AdjustCard.vue`. Not yet saved to Firestore.
-   - [ ] 2e. "Today's run" screen combining 2b–2d, replacing the test AI card. Done except weather (2c).
+   - [x] 2e. "Today's run" screen combining 2b–2d, replacing the test AI card.
    - [ ] 2f. Warm up the on-device model on the first user click (first call ~10 s cold, ~1.5 s warm
      on an M1 8 GB).
    - [ ] 2g. Implement morning/midday/evening alternatives and timing constraints from `docs/workout-timing.md`.
-3. [ ] AI adjustment with JSON validation and safety rules. Implemented and verified on-device
-   (Gemini Nano); cloud path not yet verified with the new structured call. Weather not in the input yet.
+3. [x] AI adjustment with JSON validation and safety rules. Verified on-device (Gemini Nano) and in the
+   cloud (`gemini-3.5-flash-lite`, forced with `allowCloud: 'cloud-only'` in a dev test).
 4. [x] History charts: "Trends" tab on the Data page (weekly distance, weekly training load, sleep,
    HRV with baseline, resting HR, VO2 max).
-5. [ ] README: setup, how Firebase AI Logic is used, demo-mode instructions, license.
+5. [x] README: setup, how Firebase AI Logic is used, demo-mode instructions, license.
+6. [ ] Deploy the current version to Firebase Hosting (the live site still runs Milestone 1).
 
 Keep this checklist up to date as milestones are completed.
 
@@ -142,13 +150,16 @@ Keep this checklist up to date as milestones are completed.
 - `npm audit` flags `@grpc/grpc-js` via Firestore: Node-only, not in the browser bundle. Don't run
   `npm audit fix --force` (it downgrades Firebase to v9, which has no AI Logic).
 - Headless Chrome (`--headless=new`) has a ~500 px minimum window width: phone-width screenshots need
-  an iframe wrapper.
+  an iframe wrapper. It has no on-device model, but the cloud path works there (the dev server supplies
+  the App Check debug token); with `--virtual-time-budget` the measured model times are meaningless.
 
 ## Commands
 - `npm run dev`: local dev server (http://localhost:5173)
 - `npm run build`: type-check + production build to `dist/`
+- `node --experimental-strip-types --test tests/timing.test.ts`: unit tests (Node 22; pass the file, not the folder)
 - `npx firebase-tools@latest deploy --only hosting`: deploy (after `firebase login`)
 - `node --env-file=.env.garmin.local scripts/garmin-export.mjs && node scripts/garmin-anonymise.mjs`:
   refresh the demo data from your own Garmin account (key in gitignored `.env.garmin.local`)
 - AI evaluation (dev server, desktop Chrome console):
   `const { runEval } = await import('/src/dev/evalAdjust.ts'); const r = await runEval({ days: 6 }); console.table(r.rows)`
+  (add `allowCloud: 'cloud-only'` to test the cloud model)

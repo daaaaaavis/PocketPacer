@@ -228,3 +228,55 @@ Read it only when you need history: current rules, decisions and milestones live
   each check-in's own plan. Added `tests/timing.test.ts`.
 - Validation: production build and timing tests pass. The factors are preview
   heuristics; full timing and weather requirements remain open. No push.
+
+
+## 2026-11-22 — Weather (2c), cloud path verified, README (Claude Code)
+- [x] `src/data/weather.ts`: Open-Meteo forecast for the planned run hour (usual start hour from the last
+  28 days of runs, or the next full hour) in the fixed demo city Amsterdam. Requested with
+  `timezone=GMT` + Unix times and matched to the local clock in the browser, so no user time zone is
+  sent (checked: the request only carries coordinates and field names). Zod-validated, cached 30 min,
+  labelled "cached" or "unavailable" when the network fails.
+- [x] Plan card shows the forecast and warnings (heat, very cold, ice, thunderstorm, heavy rain, strong
+  wind). The AI gets `weather_forecast` + `weather_warnings`; warnings open its limits (no minimum,
+  rest allowed). New code safety rule: thunderstorm → rest, also in the no-AI fallback.
+- [x] `adjustPlan(plan, { checkIn, note, weather }, allowCloud)`: one context object; saved results are
+  keyed by it too. New `'cloud-only'` policy for testing the cloud model (app behaviour unchanged).
+- [x] Planner fixes found on the way: a capped "long run" shorter than 1.2× a typical easy run becomes
+  an easy run; capped distances now round down (4.3 km left had become 4.5 km).
+- [x] README rewritten: demo-mode walkthrough, how the decision works, how Firebase AI Logic is used
+  (modes, one schema for both paths, validation, source badge), privacy, setup, Garmin scripts, structure.
+- Validation: `npm run build`. On-device eval before the storm fix (36 cases): 36/36 AI answers, 31 valid
+  on the first call, ~7.5 s avg; heat handled well; thunderstorm on a good day ran 9.5 km because the limits
+  had no rest option (fixed). Headless fallback check: storm → rest on both test days; mild good day keeps
+  8.5–10 km. Cloud check (headless, `cloud-only`, 5 cases): all valid on the first call (great → keep
+  strides 10 km, tired → easy 6, 30-minute note → easy 4, sore → rest, tired + headache → rest).
+- Note: `node_modules` disappeared mid-session (not deleted by this session); reinstalled with
+  `npm install` after asking. The Chrome extension disconnected after a re-login, so the post-fix
+  on-device eval wasn't re-run.
+- Remaining: deploy (new milestone 6), 2f warm-up, 2g time-of-day options, saving check-ins to Firestore.
+
+## 2026-11-22 — Merged tone + time-of-day slots with weather (Claude Code)
+- [x] Merged commit `9124f05` (tone selector, morning/midday/evening slots, `tests/timing.test.ts`) with the
+  uncommitted weather / cloud / README work. Conflicts in `adjust.ts`, `resultCache.ts`, `AdjustCard.vue`,
+  `TodayView.vue` came from two different signature changes; resolved by adding `tone` to the
+  `AdjustContext` object (it reaches `response_tone` and the saved-result key), keeping the teammate's
+  tone prompt line, slot picker, `planForSlot` and per-check-in comparison rows unchanged.
+- [x] Forecast hour now follows the chosen slot (`slotHour` in `src/data/weather.ts`); removed the
+  unused `plannedHour`.
+- Validation: `npm run build`; `node --experimental-strip-types --test tests/timing.test.ts` (2/2 pass;
+  passing the `tests/` folder doesn't work on Node 22); desktop screenshot of the merged Today screen.
+- Open questions for the team: `planForSlot` reduces distance for the check-in (tired × 0.6) before the AI,
+  whose limits reduce again for the same check-in, so it counts twice; later slots drop the HR and pace
+  targets (`targetHr`/`targetPace` set to null) although the easy targets exist in `targetsByType`.
+
+## 2026-11-22 — Time-of-day slots: check-in counted once, targets kept (Claude Code)
+- [x] `planForSlot(plan, slot)` now adjusts for time of day only (morning keeps the plan; midday ×0.9 and
+  evening ×0.75 as easy runs). The check-in is no longer applied here: the AI limits and safety rules
+  handle it once (sore → rest or easy ≤ half, tired → no tempo/strides). Resolves the double reduction
+  noted in the merge entry above.
+- [x] Midday/evening easy alternatives keep the user's easy targets via the new `BasePlan.easyTarget`
+  (zone 2 bpm + pace), instead of null targets. Reason text only mentions hard sessions when the plan was one.
+- [x] `TodayView`: one slot plan for all check-ins; slot hint text updated. `tests/timing.test.ts` rewritten
+  for the new behaviour (4 tests: distances per slot, easy later slots, kept targets, rest cases).
+- Validation: `npm run build`; `node --experimental-strip-types --test tests/timing.test.ts` 4/4 pass;
+  desktop screenshot shows evening "Zone 2 · 119–138 bpm, ≈ 7:03–7:29 /km".

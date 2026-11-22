@@ -3,15 +3,16 @@ import { computed, onMounted, ref } from 'vue'
 import { NOTE_MAX_LENGTH, adjustPlan, type AdjustResult, type CheckIn } from '../ai/adjust'
 import { allowCloud, cloudAllowed, revokeCloud } from '../ai/consent'
 import { checkDeviceModel, downloadDeviceModel, type DeviceStatus } from '../ai/hybrid'
+import type { Weather } from '../data/weather'
 import type { BasePlan } from '../plan/basePlan'
-import CloudConsentDialog from './CloudConsentDialog.vue'
 import { aiTone } from '../lib/tone'
+import CloudConsentDialog from './CloudConsentDialog.vue'
 
 /**
  * Check-in + "Adjust with AI". The parent owns the check-in (v-model) and the result:
  * it shows saved results per check-in and the After AI block.
  */
-const props = defineProps<{ plan: BasePlan; hasSaved: boolean }>()
+const props = defineProps<{ plan: BasePlan; weather: Weather | null; hasSaved: boolean }>()
 const checkIn = defineModel<CheckIn | null>('checkIn', { required: true })
 const note = defineModel<string>('note', { required: true })
 const emit = defineEmits<{ result: [AdjustResult]; busy: [boolean] }>()
@@ -71,7 +72,7 @@ async function run() {
   busy.value = true
   emit('busy', true)
   try {
-    emit('result', await adjustPlan(props.plan, checkIn.value, cloudAllowed.value, note.value, aiTone.value))
+    emit('result', await adjustPlan(props.plan, { checkIn: checkIn.value, note: note.value, weather: props.weather, tone: aiTone.value }, cloudAllowed.value))
   } finally {
     busy.value = false
     emit('busy', false)

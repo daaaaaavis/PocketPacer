@@ -38,6 +38,7 @@ export interface HistoryStats {
   weeklyTargetKm: number // max(4-week average, last full week), capped at weeklyCapKm
   remainingWeekKm: number
   runsLast28d: number
+  usualStartHour: number | null // median start hour of runs in the last 28 days (local time)
   // Recency
   completedToday: { type: string; distanceKm: number }[]
   daysSinceRun: number | null
@@ -90,6 +91,8 @@ export interface BasePlan {
   targetsByType: Record<SessionType, string>
   /** Middle of the easy pace range (sec/km), for turning time limits into distance; null without a pace model */
   easyPaceSecPerKm: number | null
+  /** Structured easy-run targets (zone, bpm, pace), e.g. for an easier time-of-day alternative */
+  easyTarget: Pick<BasePlan, 'targetZones' | 'targetHr' | 'targetPace' | 'paceEstimated'>
   stats: HistoryStats
 }
 
@@ -98,7 +101,8 @@ const EASY_LABELS = new Set(['RECOVERY', 'AEROBIC_BASE'])
 const MIN_RUN_KM = 3
 
 const round1 = (n: number) => Math.round(n * 10) / 10
-const roundHalf = (n: number) => Math.round(n * 2) / 2
+// Round down to the nearest 0.5 km: never above a cap or target computed before rounding
+const floorHalf = (n: number) => Math.floor(n * 2) / 2
 
 function median(values: number[]): number | null {
   if (!values.length) return null
@@ -216,6 +220,7 @@ export function computeStats(data: DemoData, asOfDay = 0): HistoryStats {
     weeklyTargetKm: round1(weeklyTargetKm),
     remainingWeekKm: round1(Math.max(0, weeklyTargetKm - weekToDateKm)),
     runsLast28d: last28.length,
+    usualStartHour: median(last28.map((a) => a.startHour)) != null ? Math.round(median(last28.map((a) => a.startHour))!) : null,
     completedToday: data.activities
       .filter((a) => a.day === asOfDay)
       .map((a) => ({ type: a.type, distanceKm: a.distanceKm })),
@@ -303,7 +308,12 @@ export function planToday(data: DemoData, asOfDay = 0): BasePlan {
       reasons.push(`Shortened to the ${s.remainingWeekKm} km left of this week's ${s.weeklyTargetKm} km target.`)
       distanceKm = s.remainingWeekKm
     }
-    distanceKm = roundHalf(distanceKm)
+    distanceKm = floorHalf(distanceKm)
+    // A capped "long run" shorter than a proper long run is just an easy run
+    if (type === 'long' && distanceKm < easyKm * 1.2) {
+      type = 'easy'
+      reasons.push(`That's too little for a long run, so it's an easy run instead.`)
+    }
     if (distanceKm < MIN_RUN_KM) {
       type = 'rest'
       distanceKm = 0
@@ -320,7 +330,7 @@ export function planToday(data: DemoData, asOfDay = 0): BasePlan {
   const z = data.hrZones?.floors
   const tempoHr = z ? { low: Math.round((z[2] + z[3]) / 2), high: Math.round((z[3] + z[4]) / 2) } : null
   const tempoPace = paceForHr(s.paceModel, tempoHr)
-  const byType: Record<SessionType, Omit<BasePlan, 'sessionType' | 'distanceKm' | 'reasons' | 'targetsByType' | 'easyPaceSecPerKm' | 'stats'>> = {
+  const byType: Record<SessionType, Omit<BasePlan, 'sessionType' | 'distanceKm' | 'reasons' | 'targetsByType' | 'easyPaceSecPerKm' | 'easyTarget' | 'stats'>> = {
     rest: {
       intensity: 'rest',
       title: 'Rest day',
@@ -389,7 +399,10 @@ export function planToday(data: DemoData, asOfDay = 0): BasePlan {
 
   const easyPaceSecPerKm = easyPace.pace ? Math.round((easyPace.pace.low + easyPace.pace.high) / 2) : null
 
-  return { sessionType: type, distanceKm, ...byType[type], reasons, targetsByType, easyPaceSecPerKm, stats: s }
+  const { targetZones, targetHr, targetPace, paceEstimated } = byType.easy
+  const easyTarget = { targetZones, targetHr, targetPace, paceEstimated }
+
+  return { sessionType: type, distanceKm, ...byType[type], reasons, targetsByType, easyPaceSecPerKm, easyTarget, stats: s }
 }
 
 const paceText = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`

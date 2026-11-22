@@ -83,7 +83,7 @@ export function applySafetyRules(
 
   if (!Number.isFinite(s.distanceKm) || s.distanceKm < 0) s.distanceKm = 0
   if (s.distanceKm > limits.maxDistanceKm) {
-    notes.push(`Capped at ${limits.maxDistanceKm} km (the AI suggested ${s.distanceKm} km).`)
+    notes.push(`Capped at ${limits.maxDistanceKm} km (was ${s.distanceKm} km).`)
     s.distanceKm = limits.maxDistanceKm
   }
   s.distanceKm = floorHalf(s.distanceKm) // round down only, never above what was suggested
