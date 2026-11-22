@@ -100,9 +100,17 @@ Before a run, the user sees "Today's run":
   saved results are keyed by the full model input, so slot, tone and forecast each get their own answer.
 - **AI quality is measured** with `src/dev/evalAdjust.ts` (dev-only, not bundled): run it after prompt
   or rule changes and compare flags.
+- **Own data via workarounds, not official integrations** ([docs/integrations-plan.md](docs/integrations-plan.md)):
+  Garmin through the user's personal API key and a relay (Garmin blocks browser calls: CORS `403`);
+  Strava listed as not available (its API Policy forbids using Strava data with AI, even with consent).
+  Provider names as plain text with a "not affiliated" note, no logos (hackathon rule).
+- **Hosting moves to Vercel** (free Hobby plan: static site + `/api` functions, no card). A relay on
+  Firebase would need the paid Blaze plan; Firebase AI Logic, App Check, Auth and Firestore keep working
+  from any domain.
 
 ## Stack
-- Vue 3 + Vite + TypeScript, Tailwind CSS v4, Vue Router, Zod. Firebase Hosting.
+- Vue 3 + Vite + TypeScript, Tailwind CSS v4, Vue Router, Zod. Firebase Hosting today; moving to Vercel
+  (milestone 8).
 - Firebase: AI Logic (Gemini Developer API backend), App Check (reCAPTCHA Enterprise),
   Authentication (anonymous), Firestore for saving check-ins and results.
 - Mobile-first, dark UI, accent colour `#C8F55A` (Tailwind token `accent`).
@@ -128,7 +136,19 @@ Before a run, the user sees "Today's run":
 4. [x] History charts: "Trends" tab on the Data page (weekly distance, weekly training load, sleep,
    HRV with baseline, resting HR, VO2 max).
 5. [x] README: setup, how Firebase AI Logic is used, demo-mode instructions, license.
-6. [ ] Deploy the current version to Firebase Hosting (the live site still runs Milestone 1).
+6. [ ] Deploy the current version. Replaced by milestone 8 (hosting moves to Vercel); the old Firebase
+   Hosting site still runs Milestone 1.
+7. [ ] "Connect your data" (plan and reasoning: [docs/integrations-plan.md](docs/integrations-plan.md)):
+   - [ ] 7a. Switchable data source (demo or imported) for Today, Data and the AI step.
+   - [ ] 7b. Shared Garmin conversion + anonymisation (from `scripts/garmin-anonymise.mjs`) that runs in the browser.
+   - [ ] 7c. Connect page: Demo (default), Garmin (personal API key workaround), Strava (not available:
+     its API terms forbid AI processing). Plain names, no logos, "not affiliated / no official integration" note.
+   - [ ] 7d. Garmin import via `/garmin-api/...`: Vite dev-server proxy locally; key kept in memory only.
+8. [ ] Move hosting to Vercel (same plan doc):
+   - [ ] 8a. `vercel.json` + `api/garmin/[...path]` relay (Garmin paths only, own-origin only, no key storage or logs).
+   - [ ] 8b. Owner: Vercel account + `npx vercel login`; `VITE_*` env vars in Vercel (never the App Check
+     debug token); add the `*.vercel.app` domain to the reCAPTCHA Enterprise key.
+   - [ ] 8c. Deploy (confirm with the owner first); update README and the Stack section.
 
 Keep this checklist up to date as milestones are completed.
 

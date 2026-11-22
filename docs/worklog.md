@@ -280,3 +280,16 @@ Read it only when you need history: current rules, decisions and milestones live
   for the new behaviour (4 tests: distances per slot, easy later slots, kept targets, rest cases).
 - Validation: `npm run build`; `node --experimental-strip-types --test tests/timing.test.ts` 4/4 pass;
   desktop screenshot shows evening "Zone 2 · 119–138 bpm, ≈ 7:03–7:29 /km".
+
+## 2026-11-22 — Plan: "Connect your data" and hosting on Vercel (Claude Code)
+- [x] Wrote `docs/integrations-plan.md` with the decisions and reasoning, agreed with the project owner:
+  Garmin via the user's personal API key through a relay; Strava listed as not available (API Policy 5.3,
+  5.4, 5.10 forbid AI processing of Strava data, even with consent); plain provider names with a
+  "not affiliated" note and no logos; whole app moves from Firebase Hosting to Vercel (free Hobby plan,
+  static site + `/api` relay) because a relay on Firebase needs the paid Blaze plan.
+- [x] AGENTS.md: milestones 7 (Connect your data) and 8 (Vercel), two Current decisions entries, Stack note;
+  milestone 6 marked as replaced by 8.
+- Evidence: CORS preflight to the Garmin Personal API token endpoint from our origin returned `403`
+  without `Access-Control-Allow-*` headers; Strava's API allows CORS (`access-control-allow-origin: *`).
+  Strava terms read from strava.com/legal/api and /legal/api_policy (effective 2026-06-01).
+- No code changes. Next: 7a–7d, then 8a; the owner's account and console steps are listed in 8b.
