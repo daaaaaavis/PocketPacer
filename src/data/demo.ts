@@ -103,8 +103,11 @@ const Hrv = z.object({
   status: str,
 })
 
-const DemoData = z.object({
+/** Schema for training data, bundled demo or imported (same format). */
+export const TrainingDataSchema = z.object({
   version: z.literal(1),
+  /** Calendar date (YYYY-MM-DD) that day 0 refers to. Imports set it; the demo omits it (day 0 = today). */
+  anchorDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   range: z.object({ fromDay: z.number().int(), toDay: z.number().int() }),
   hrZones: z
     .object({
@@ -126,10 +129,10 @@ export type Activity = z.infer<typeof Activity>
 export type Daily = z.infer<typeof Daily>
 export type Sleep = z.infer<typeof Sleep>
 export type Hrv = z.infer<typeof Hrv>
-export type DemoData = z.infer<typeof DemoData>
+export type DemoData = z.infer<typeof TrainingDataSchema>
 
 /** The bundled demo data, validated once at load. A schema mismatch fails loudly in dev. */
-export const demo: DemoData = DemoData.parse(raw)
+export const demo: DemoData = TrainingDataSchema.parse(raw)
 
 /** Map a relative demo day (0 = today) onto a real calendar date. */
 export function dayToDate(day: number, today = new Date()): Date {

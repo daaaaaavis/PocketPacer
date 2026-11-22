@@ -198,10 +198,12 @@ export function computeStats(data: DemoData, asOfDay = 0): HistoryStats {
   // Recovery: latest record on or before today
   const latest = <T extends { day: number }>(rows: T[]) => [...rows].filter((r) => r.day <= asOfDay).sort((a, b) => b.day - a.day)
   const hrvRows = latest(data.hrv)
-  const hrv = hrvRows[0]
+  // "Last night" means today's record; older data (e.g. an import from days ago) doesn't count
+  const hrv = hrvRows[0]?.day === asOfDay ? hrvRows[0] : undefined
   let hrvBelowBaselineNights = 0
   for (const h of hrvRows) {
-    if (h.lastNightAvg == null || h.baselineLow == null || h.lastNightAvg >= h.baselineLow) break
+    const consecutive = h.day === asOfDay - hrvBelowBaselineNights
+    if (!consecutive || h.lastNightAvg == null || h.baselineLow == null || h.lastNightAvg >= h.baselineLow) break
     hrvBelowBaselineNights++
   }
   const sleep = latest(data.sleep)[0]

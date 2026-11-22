@@ -7,13 +7,14 @@ import AfterAiCard from '../components/AfterAiCard.vue'
 import CompareCard from '../components/CompareCard.vue'
 import PlanCard from '../components/PlanCard.vue'
 import WeatherLocationPicker from '../components/WeatherLocationPicker.vue'
-import { demo } from '../data/demo'
+import { activeData } from '../data/source'
 import { DEMO_CITY, forecastFor, locationFromActivities, slotHour, type Weather, type WeatherLocation } from '../data/weather'
 import { aiTone } from '../lib/tone'
 import { planToday } from '../plan/basePlan'
 import { planForSlot, runSlots, type RunSlot } from '../plan/timing'
 
-const basePlan = planToday(demo)
+// Read once; the page re-mounts when the data source changes
+const basePlan = planToday(activeData.value)
 const hour = new Date().getHours()
 const slot = ref<RunSlot>(hour < 5 || hour >= 17 ? 'evening' : hour >= 12 ? 'midday' : 'morning')
 const checkIn = ref<CheckIn | null>(null)
@@ -21,7 +22,7 @@ const checkIn = ref<CheckIn | null>(null)
 const plan = computed(() => planForSlot(basePlan, slot.value))
 const note = ref('')
 const busy = ref(false)
-const activityLocation = locationFromActivities(demo.activities)
+const activityLocation = locationFromActivities(activeData.value.activities)
 const location = ref<WeatherLocation>(activityLocation ?? DEMO_CITY)
 const locationSource = ref(activityLocation ? 'From your latest activity' : 'Demo default: no city in activity data')
 try {

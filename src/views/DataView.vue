@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { demo } from '../data/demo'
+import { activeData, sourceInfo } from '../data/source'
 import { hoursMinutes, num } from '../lib/format'
 import { weeklyTotals } from '../lib/trends'
 import ActivityList from '../components/data/ActivityList.vue'
@@ -9,6 +9,9 @@ import DailyList from '../components/data/DailyList.vue'
 import RecoveryList from '../components/data/RecoveryList.vue'
 import SleepList from '../components/data/SleepList.vue'
 import TrendsPanel from '../components/data/TrendsPanel.vue'
+
+// Read once; the page re-mounts when the data source changes (App.vue)
+const data = activeData.value
 
 const TABS = [
   { id: 'trends', label: 'Trends' },
@@ -27,26 +30,26 @@ const setTab = (id: TabId) => router.replace({ query: { ...route.query, tab: id 
 
 const newestFirst = <T extends { day: number }>(rows: T[]) => [...rows].sort((a, b) => b.day - a.day)
 const activities = computed(() =>
-  [...demo.activities].sort((a, b) => b.day - a.day || b.startHour - a.startHour),
+  [...data.activities].sort((a, b) => b.day - a.day || b.startHour - a.startHour),
 )
 
-const weeks = (demo.range.toDay - demo.range.fromDay + 1) / 7
+const weeks = (data.range.toDay - data.range.fromDay + 1) / 7
 const avg = (xs: (number | null)[]) => {
   const v = xs.filter((x): x is number => x != null)
   return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null
 }
 
 const stats = computed(() => {
-  const runs = demo.activities.filter((a) => a.type === 'running')
+  const runs = data.activities.filter((a) => a.type === 'running')
   const totalKm = runs.reduce((s, a) => s + a.distanceKm, 0)
   // Same definition as the Trends chart: average over full calendar weeks only
-  const full = weeklyTotals(demo).filter((w) => !w.week.partial)
+  const full = weeklyTotals(data).filter((w) => !w.week.partial)
   const weeklyKm = full.reduce((s, w) => s + w.runKm, 0) / Math.max(1, full.length)
   return [
     { label: 'Runs', value: String(runs.length), sub: `${num(totalKm)} km total` },
     { label: 'Weekly distance', value: `${num(weeklyKm, 1)} km`, sub: 'average per full week' },
-    { label: 'Sleep', value: hoursMinutes(avg(demo.sleep.map((s) => s.totalMin))), sub: 'average per night' },
-    { label: 'VO2 max', value: num(demo.vo2max.at(-1)?.value ?? null, 1), sub: 'latest' },
+    { label: 'Sleep', value: hoursMinutes(avg(data.sleep.map((s) => s.totalMin))), sub: 'average per night' },
+    { label: 'VO2 max', value: num(data.vo2max.at(-1)?.value ?? null, 1), sub: 'latest' },
   ]
 })
 </script>
@@ -55,8 +58,12 @@ const stats = computed(() => {
   <div class="space-y-5">
     <div>
       <h1 class="text-2xl font-bold text-zinc-50">Your data</h1>
-      <p class="mt-1 text-sm text-zinc-400">
+      <p v-if="sourceInfo.kind === 'demo'" class="mt-1 text-sm text-zinc-400">
         Demo data: the last {{ Math.round(weeks) }} weeks from one runner's watch, anonymised.
+      </p>
+      <p v-else class="mt-1 text-sm text-zinc-400">
+        {{ sourceInfo.label }}: the last {{ Math.round(weeks) }} weeks, stored in this browser only.
+        <span v-if="sourceInfo.ageDays > 0">Imported {{ sourceInfo.ageDays }} day{{ sourceInfo.ageDays === 1 ? '' : 's' }} ago, so the most recent days are missing.</span>
       </p>
     </div>
 
@@ -87,9 +94,9 @@ const stats = computed(() => {
     <section :id="`panel-${tab}`" role="tabpanel" :aria-labelledby="`tab-${tab}`">
       <TrendsPanel v-if="tab === 'trends'" />
       <ActivityList v-else-if="tab === 'activities'" :activities="activities" />
-      <SleepList v-else-if="tab === 'sleep'" :nights="newestFirst(demo.sleep)" />
-      <RecoveryList v-else-if="tab === 'recovery'" class="lg:max-w-3xl" :hrv="newestFirst(demo.hrv)" :daily="demo.daily" />
-      <DailyList v-else class="lg:max-w-3xl" :days="newestFirst(demo.daily)" />
+      <SleepList v-else-if="tab === 'sleep'" :nights="newestFirst(data.sleep)" />
+      <RecoveryList v-else-if="tab === 'recovery'" class="lg:max-w-3xl" :hrv="newestFirst(data.hrv)" :daily="data.daily" />
+      <DailyList v-else class="lg:max-w-3xl" :days="newestFirst(data.daily)" />
     </section>
   </div>
 </template>

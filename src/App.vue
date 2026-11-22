@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { dataKey } from './data/source'
 import { aiTone, tones } from './lib/tone'
 </script>
 <template>
@@ -8,7 +9,7 @@ import { aiTone, tones } from './lib/tone'
       <span class="text-lg font-semibold tracking-tight text-zinc-50">Pocket Pacer</span>
       <nav class="ml-auto flex gap-1 text-sm" aria-label="Main">
         <RouterLink
-          v-for="link in [{ to: '/', label: 'Today' }, { to: '/data', label: 'Data' }]"
+          v-for="link in [{ to: '/', label: 'Today' }, { to: '/data', label: 'Data' }, { to: '/connect', label: 'Connect' }]"
           :key="link.to"
           :to="link.to"
           class="rounded-lg px-3 py-1.5 text-zinc-400 hover:text-zinc-100"
@@ -29,7 +30,7 @@ import { aiTone, tones } from './lib/tone'
       </details>
     </header>
     <main>
-      <RouterView />
+      <RouterView :key="dataKey" />
     </main>
   </div>
 </template>

@@ -340,3 +340,50 @@ Read it only when you need history: current rules, decisions and milestones live
 - Validation: production build and seven timing/weather tests pass, including
   latest activity and missing location cases. Real activity location ingestion and
   browser review remain; this change stays on the local test branch.
+
+
+## 2026-11-22 — 7a: switchable data source (Claude Code)
+- [x] `src/data/source.ts`: active data is the bundled demo (default) or an import saved in this browser
+  (localStorage, validated with `TrainingDataSchema`); `saveImport`, `setSource`, `removeImport`,
+  `sourceInfo` (label, import age). `App.vue` keys `<RouterView>` on the source, so pages re-mount on a switch.
+- [x] `src/data/rebase.ts` + `anchorDate` in the schema: imports are re-dated so day 0 is today (an import
+  from 3 days ago shows its last day 3 days back); the demo has no anchor and behaves as before.
+- [x] Today, Data and Trends read the active source; the Data page subtitle says which source and how old.
+- [x] Planner fix exposed by imports: "HRV last night" only counts if the record is from today, and
+  "nights below baseline" requires consecutive nights (before, stale HRV from days ago showed as last night).
+- Validation: `npm run build`; `node --experimental-strip-types --test tests/rebase.test.ts tests/timing.test.ts`
+  8/8 pass (re-dating incl. a DST change); headless end-to-end with a separate Chrome profile: import of the
+  demo dated 3 days ago switches Data and Today, an invalid import is rejected, removing it restores the demo.
+- Next: 7b (Garmin conversion in the browser), 7c (Connect page), 7d (Garmin import via the dev proxy).
+
+## 2026-11-22 — 7b–7d: Garmin conversion, Connect page, import via relay (Claude Code)
+- [x] 7b `src/data/garminConvert.ts`: the anonymising conversion moved out of the script into shared,
+  typed code (`convertGarmin(raw, { anchored })`). `scripts/garmin-anonymise.mjs` now imports it (run with
+  `node --experimental-strip-types`); the regenerated `demo.json` is byte-identical to the committed one.
+- [x] 7d `src/data/garminFetch.ts`: browser fetch of ~12 weeks (token, activities, daily summaries, sleep,
+  HRV, VO2 max, HR zones; ~15 calls, per-run details skipped) through `/api/garmin/...`, with retry on 429
+  and clear errors (bad key, no relay on this site, rate limit). The key is only used for the token exchange.
+  `vite.config.ts` proxies `/api/garmin` to the Garmin Personal API and strips `origin`/`referer`/`cookie`.
+- [x] 7c `src/views/ConnectView.vue` + `/connect` route + nav link: Demo (In use / Use demo data),
+  Garmin (key field, progress, import summary, switch, remove with inline confirmation, not-affiliated note,
+  link to Garmin's Personal API page), Strava (not available, with the reason).
+- Validation: `npm run build`; relay check with a fake key returns Garmin's own `401` (not the app's HTML),
+  so requests reach Garmin; headless pipeline test on the raw export files (same shape as the live fetch, no
+  per-run details): import → Connect shows "In use" and the summary, Data shows "Imported 1 day ago",
+  remove → demo. Desktop screenshot of the Connect page.
+- Not done: an import with a real key (needs the owner; I may not enter real credentials). Imports have no
+  planned-workout steps or feel/RPE, because those come from per-run detail calls.
+- Note: the dev server also serves the gitignored `garmin-raw/` folder on localhost (Vite serves the
+  project root); local only.
+
+## 2026-11-22 — 8a: Vercel relay for Garmin (Claude Code)
+- [x] `api/garmin.ts`: Vercel function in the documented `export default { fetch(request) }` form (Vercel docs
+  read 2026-11-22). Forwards `/api/garmin/<path>` to the Garmin Personal API with: an allowlist of exactly the
+  endpoints `garminFetch.ts` uses (POST only for the token exchange), an own-origin check, only
+  `Authorization` and `Accept` forwarded, `Cache-Control: no-store`, no logging.
+- [x] `vercel.json`: `/api/garmin/:path*` → `/api/garmin?path=...`, everything else except `/api/` → `index.html`.
+  The catch-all file name (`[...path].ts`) isn't documented for non-framework projects, hence the rewrite.
+- [x] `tests/relay.test.ts` (4 tests): path parsing, allowlist incl. path traversal and the profile endpoint,
+  other-site requests refused before forwarding, only two headers forwarded and no caching.
+- Validation: 12/12 unit tests pass; the relay type-checks standalone (`tsc --strict`); `npm run build`.
+- Open: confirm the rewrite routing on the first preview deploy (docs don't state precedence); owner steps in 8b.

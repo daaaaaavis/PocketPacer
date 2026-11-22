@@ -106,6 +106,10 @@ Before a run, the user sees "Today's run":
   Garmin through the user's personal API key and a relay (Garmin blocks browser calls: CORS `403`);
   Strava listed as not available (its API Policy forbids using Strava data with AI, even with consent).
   Provider names as plain text with a "not affiliated" note, no logos (hackathon rule).
+- **Data source** (`src/data/source.ts`): demo by default, or an import saved in this browser only
+  (localStorage, validated with the demo schema). Imports carry `anchorDate` and are re-dated so day 0
+  is today (`src/data/rebase.ts`); "last night" values only count if they are from today. Views read
+  `activeData.value` once; `App.vue` re-mounts the page when the source changes.
 - **Hosting moves to Vercel** (free Hobby plan: static site + `/api` functions, no card). A relay on
   Firebase would need the paid Blaze plan; Firebase AI Logic, App Check, Auth and Firestore keep working
   from any domain.
@@ -141,13 +145,17 @@ Before a run, the user sees "Today's run":
 6. [ ] Deploy the current version. Replaced by milestone 8 (hosting moves to Vercel); the old Firebase
    Hosting site still runs Milestone 1.
 7. [ ] "Connect your data" (plan and reasoning: [docs/integrations-plan.md](docs/integrations-plan.md)):
-   - [ ] 7a. Switchable data source (demo or imported) for Today, Data and the AI step.
-   - [ ] 7b. Shared Garmin conversion + anonymisation (from `scripts/garmin-anonymise.mjs`) that runs in the browser.
-   - [ ] 7c. Connect page: Demo (default), Garmin (personal API key workaround), Strava (not available:
+   - [x] 7a. Switchable data source (demo or imported) for Today, Data and the AI step (`src/data/source.ts`).
+   - [x] 7b. Shared Garmin conversion + anonymisation (`src/data/garminConvert.ts`), used by the browser import
+     and `scripts/garmin-anonymise.mjs` (reproduces `demo.json` byte for byte).
+   - [x] 7c. Connect page (`/connect`): Demo (default), Garmin (personal API key workaround), Strava (not available:
      its API terms forbid AI processing). Plain names, no logos, "not affiliated / no official integration" note.
-   - [ ] 7d. Garmin import via `/garmin-api/...`: Vite dev-server proxy locally; key kept in memory only.
+   - [ ] 7d. Garmin import via `/api/garmin/...` (`src/data/garminFetch.ts`): Vite dev-server proxy locally; key
+     kept in memory only. Built and checked (relay reaches Garmin; pipeline tested on raw export files);
+     still needs one test with a real key by the owner.
 8. [ ] Move hosting to Vercel (same plan doc):
-   - [ ] 8a. `vercel.json` + `api/garmin/[...path]` relay (Garmin paths only, own-origin only, no key storage or logs).
+   - [x] 8a. `vercel.json` + `api/garmin.ts` relay (Garmin paths only, own-origin only, no key storage or logs).
+     Unit-tested; routing (rewrite vs. the `/api` file) still to confirm on the first preview deploy.
    - [ ] 8b. Owner: Vercel account + `npx vercel login`; `VITE_*` env vars in Vercel (never the App Check
      debug token); add the `*.vercel.app` domain to the reCAPTCHA Enterprise key.
    - [ ] 8c. Deploy (confirm with the owner first); update README and the Stack section.
@@ -178,9 +186,10 @@ Keep this checklist up to date as milestones are completed.
 ## Commands
 - `npm run dev`: local dev server (http://localhost:5173)
 - `npm run build`: type-check + production build to `dist/`
-- `node --experimental-strip-types --test tests/timing.test.ts`: unit tests (Node 22; pass the file, not the folder)
+- `node --experimental-strip-types --test tests/timing.test.ts tests/rebase.test.ts tests/relay.test.ts`: unit
+  tests (Node 22; pass the files, not the folder)
 - `npx firebase-tools@latest deploy --only hosting`: deploy (after `firebase login`)
-- `node --env-file=.env.garmin.local scripts/garmin-export.mjs && node scripts/garmin-anonymise.mjs`:
+- `node --env-file=.env.garmin.local scripts/garmin-export.mjs && node --experimental-strip-types scripts/garmin-anonymise.mjs`:
   refresh the demo data from your own Garmin account (key in gitignored `.env.garmin.local`)
 - AI evaluation (dev server, desktop Chrome console):
   `const { runEval } = await import('/src/dev/evalAdjust.ts'); const r = await runEval({ days: 6 }); console.table(r.rows)`

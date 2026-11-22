@@ -75,7 +75,7 @@ needed. Demo mode stays the default, because judges must be able to test without
    and by the script.
 3. "Connect your data" page and nav item: Demo (active by default), Garmin (key workaround), Strava
    (not available, reason shown).
-4. Garmin import through `/garmin-api/...`: the Vite dev-server proxy locally, the Vercel function
+4. Garmin import through `/api/garmin/...`: the Vite dev-server proxy locally, the Vercel function
    when hosted. Same app code; only the base path's backend differs.
 5. Vercel setup: `vercel.json` (SPA rewrites except `/api`), `api/garmin/[...path]` relay (path
    allowlist, origin check, no storage or logging of keys or tokens).

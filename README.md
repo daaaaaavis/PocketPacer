@@ -114,7 +114,7 @@ key in `.env.garmin.local` (gitignored) as `GARMIN_API_KEY=...`, then:
 
 ```sh
 node --env-file=.env.garmin.local scripts/garmin-export.mjs   # raw data into gitignored garmin-raw/
-node scripts/garmin-anonymise.mjs                            # anonymised src/data/demo.json
+node --experimental-strip-types scripts/garmin-anonymise.mjs # anonymised src/data/demo.json
 ```
 
 Check the output before committing it (see [docs/garmin-data.md](docs/garmin-data.md)).

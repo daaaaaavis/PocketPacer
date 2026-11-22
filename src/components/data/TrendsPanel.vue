@@ -1,17 +1,20 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { demo } from '../../data/demo'
+import { activeData } from '../../data/source'
 import { hoursMinutes, num } from '../../lib/format'
 import { byDay, dayRange, dayShort, median, rollingAverage, weeklyTotals } from '../../lib/trends'
 import ChartCard from '../charts/ChartCard.vue'
 import TimeChart from '../charts/TimeChart.vue'
 import { CHART_COLORS, type ChartSeries } from '../charts/types'
 
+// Read once; the page re-mounts when the data source changes (App.vue)
+const data = activeData.value
+
 const { accent, muted } = CHART_COLORS
 const last = <T,>(xs: (T | null)[]) => [...xs].reverse().find((x): x is T => x != null) ?? null
 
 // --- Weekly (calendar weeks) -----------------------------------------------------
-const weeks = weeklyTotals(demo)
+const weeks = weeklyTotals(data)
 const weekLabels = weeks.map((w) => `Week of ${dayShort(w.week.start)}${w.week.partial ? ' (so far)' : ''}`)
 // Label every second week, counted back from the latest so the current week always has one
 const weekAxis = weeks.map((w, i) => ((weeks.length - 1 - i) % 2 === 0 ? dayShort(w.week.start) : ''))
@@ -31,42 +34,42 @@ const weekTable = (cols: string[], cell: (w: (typeof weeks)[number]) => string[]
 })
 
 // --- Daily -------------------------------------------------------------------------
-const days = dayRange(demo.range.fromDay, demo.range.toDay)
+const days = dayRange(data.range.fromDay, data.range.toDay)
 const dayLabels = days.map((d) => (d === 0 ? 'Today' : d === -1 ? 'Yesterday' : dayShort(d)))
 const dayAxis = days.map((d) => (-d % 14 === 0 ? dayShort(d) : ''))
 
 // Sleep in hours: single nights de-emphasised, 7-day average is the story
-const sleepHours = byDay(demo.sleep, days, (s) => s.totalMin / 60)
+const sleepHours = byDay(data.sleep, days, (s) => s.totalMin / 60)
 const sleepAvg = rollingAverage(sleepHours)
-const sleepNeed = median(byDay(demo.sleep, days, (s) => s.needMin)) ?? 480
+const sleepNeed = median(byDay(data.sleep, days, (s) => s.needMin)) ?? 480
 const sleepSeries: ChartSeries[] = [
   { name: 'Night', kind: 'bar', color: muted, values: sleepHours },
   { name: '7-day average', kind: 'line', color: accent, values: sleepAvg },
 ]
 
-const hrvValues = byDay(demo.hrv, days, (h) => h.lastNightAvg)
+const hrvValues = byDay(data.hrv, days, (h) => h.lastNightAvg)
 const hrvSeries: ChartSeries[] = [{ name: 'HRV', kind: 'line', color: accent, values: hrvValues }]
 const hrvBand = {
   name: 'Baseline',
   color: accent,
-  low: byDay(demo.hrv, days, (h) => h.baselineLow),
-  high: byDay(demo.hrv, days, (h) => h.baselineHigh),
+  low: byDay(data.hrv, days, (h) => h.baselineLow),
+  high: byDay(data.hrv, days, (h) => h.baselineHigh),
 }
-const lastHrv = demo.hrv[demo.hrv.length - 1]
+const lastHrv = data.hrv[data.hrv.length - 1]
 
-const rhrValues = byDay(demo.daily, days, (d) => d.restingHr)
+const rhrValues = byDay(data.daily, days, (d) => d.restingHr)
 const rhrAvg = rollingAverage(rhrValues)
 const rhrSeries: ChartSeries[] = [
   { name: 'Day', kind: 'line', color: muted, values: rhrValues },
   { name: '7-day average', kind: 'line', color: accent, values: rhrAvg },
 ]
 
-const vo2Values = byDay(demo.vo2max, days, (v) => v.value)
+const vo2Values = byDay(data.vo2max, days, (v) => v.value)
 const vo2Series: ChartSeries[] = [
   { name: 'VO2 max', kind: 'line', color: accent, dots: true, connectNulls: true, values: vo2Values },
 ]
-const vo2First = demo.vo2max[0]?.value ?? null
-const vo2Last = demo.vo2max[demo.vo2max.length - 1]?.value ?? null
+const vo2First = data.vo2max[0]?.value ?? null
+const vo2Last = data.vo2max[data.vo2max.length - 1]?.value ?? null
 
 const dailyTable = (cols: string[], cell: (i: number) => string[], keep: (i: number) => boolean) => ({
   columns: ['Day', ...cols],

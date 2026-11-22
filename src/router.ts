@@ -7,5 +7,6 @@ export const router = createRouter({
     { path: '/', name: 'today', component: TodayView },
     // Lazy-loaded so the demo JSON isn't in the main bundle
     { path: '/data', name: 'data', component: () => import('./views/DataView.vue') },
+    { path: '/connect', name: 'connect', component: () => import('./views/ConnectView.vue') },
   ],
 })
