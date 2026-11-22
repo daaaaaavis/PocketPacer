@@ -77,8 +77,12 @@ answers that don't make sense.
   only after explicit consent.
 - **Anonymised demo data:** names, IDs, GPS, place names, real dates, weight and age are removed by an
   allowlist ([docs/garmin-data.md](docs/garmin-data.md)).
-- **Fixed demo city for weather:** forecasts come from [Open-Meteo](https://open-meteo.com) for
-  Amsterdam, never from your location. Requests contain no user data.
+- **Weather location:** The latest activity city is used when explicitly present;
+  the anonymised demo has no locations, so Amsterdam is the fallback. A saved selection
+  takes precedence. You can search for a town or city
+  with an optional country code; the app does not request device location. Search text and selected city
+  coordinates are sent to [Open-Meteo](https://open-meteo.com); the AI receives the forecast without the
+  location name or coordinates. The choice and forecast cache stay in your browser.
 - **Saved AI answers** stay in your browser (localStorage).
 
 ## Setup

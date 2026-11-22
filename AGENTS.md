@@ -55,7 +55,9 @@ Before a run, the user sees "Today's run":
   exchanged for a 24h access token (no refresh). Keep it as a local dev script that writes the JSON;
   never ship the key.
 - **Weather:** Open-Meteo (free, no key), forecast for the chosen slot's hour (the usual start hour from
-  history if it falls in that slot, otherwise 07:00 / 12:00 / 18:00), fixed demo city (Amsterdam). Requested in UTC so no user time zone is
+  history if it falls in that slot, otherwise 07:00 / 12:00 / 18:00). Use an explicitly provided
+  activity city if available, otherwise Amsterdam; a saved user-selected city takes precedence.
+  Demo activities have no location. Users can search by city and optional country code. Requested in UTC so no user time zone is
   sent; cached 30 min; labelled when cached or unavailable. Warnings (heat, cold, ice, storm, heavy rain,
   wind) open the AI's limits (no minimum, rest allowed) and go into its input.
 
@@ -124,7 +126,7 @@ Before a run, the user sees "Today's run":
    - [x] 2a. Demo data loader (Zod-validated, relative days mapped onto today) + "Data" page to browse
      activities, sleep, HRV and daily wellness.
    - [x] 2b. Today's planned session: single-day rule-based plan from recent history (no multi-week plans).
-   - [x] 2c. Weather: Open-Meteo forecast for the planned run hour, fixed demo city (Amsterdam), shown on the
+   - [x] 2c. Weather: Open-Meteo forecast for the planned run hour, selectable city (Amsterdam default), shown on the
      plan card and passed to the AI (`src/data/weather.ts`).
    - [x] 2d. "How do you feel?" check-in (great / ok / tired / sore), in `AdjustCard.vue`. Not yet saved to Firestore.
    - [x] 2e. "Today's run" screen combining 2b–2d, replacing the test AI card.

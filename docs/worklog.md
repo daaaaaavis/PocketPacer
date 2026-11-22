@@ -293,3 +293,50 @@ Read it only when you need history: current rules, decisions and milestones live
   without `Access-Control-Allow-*` headers; Strava's API allows CORS (`access-control-allow-origin: *`).
   Strava terms read from strava.com/legal/api and /legal/api_policy (effective 2026-06-01).
 - No code changes. Next: 7a–7d, then 8a; the owner's account and console steps are listed in 8b.
+# 2026-11-22 — Selectable weather location (local test)
+
+- Added a town/city search with optional country code, using Open-Meteo geocoding;
+  selected location persists locally. Forecast caches are scoped to coordinates,
+  stale requests cannot replace the latest selection, and the AI receives weather
+  conditions without the selected place name or coordinates.
+- Updated weather UI, privacy text and project documentation. Added a cache-isolation
+  regression test. Validation: five timing/weather tests and production build pass.
+  Live geocoding and browser review remain. The preview stays local on
+  `feature/todays-run-preview`.
+# 2026-11-22 — Compact weather card
+
+- Updated `src/components/PlanCard.vue` to show only the city in the forecast
+  card and an icon based on the selected hour's weather code. Full location
+  remains in the picker. Added code-to-icon checks in `tests/weather-location.test.ts`.
+- Validation: production build and timing/weather tests pass. Browser visual
+  review remains; changes stay on the local preview branch.
+# 2026-11-22 — Browser country for city search
+
+- Replaced the manual country-code field with browser geolocation on the first
+  city search and BigDataCloud reverse geocoding for its country. If access is
+  declined or lookup fails, city search remains available worldwide. Updated
+  privacy text and documentation; selected forecast location remains user-chosen.
+- Validation: production build and timing/weather regression tests pass.
+  Browser permission and live reverse lookup still need manual review. Local test only.
+# 2026-11-22 — Browser region without location permission
+
+- Replaced device geolocation and the reverse-geocoding request in
+  `WeatherLocationPicker.vue` with the browser language's explicit region.
+  Search falls back worldwide and offers a worldwide search option. No location
+  permission is requested; browser region can differ from physical location.
+- Updated privacy and project documentation. Validation: build and weather/timing
+  tests pass; browser search remains to be reviewed. Local test branch only.
+# 2026-11-22 — Restore country-code field
+
+- Restored the separate optional country-code field for city search, per owner
+  request. The app does not request device location. Other weather changes remain.
+- Validation: production build and timing/weather tests pass. Local test only.
+# 2026-11-22 — Activity city and compact location picker
+
+- Added optional `weatherLocation` to the validated activity schema and select
+  the latest non-future activity containing it. A saved user choice takes precedence;
+  Amsterdam is labelled as a demo fallback when the anonymised history has no city.
+  No existing data was de-anonymised. The city search is now inside a dropdown.
+- Validation: production build and seven timing/weather tests pass, including
+  latest activity and missing location cases. Real activity location ingestion and
+  browser review remain; this change stays on the local test branch.

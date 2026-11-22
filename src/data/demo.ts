@@ -22,6 +22,11 @@ const PlannedStep = z.object({
 
 const Activity = z.object({
   day: z.number().int(),
+  weatherLocation: z.object({
+    name: z.string().trim().min(1).max(200),
+    latitude: z.number().min(-90).max(90),
+    longitude: z.number().min(-180).max(180),
+  }).optional(),
   startHour: z.number().int(),
   type: z.string(),
   name: z.string(),

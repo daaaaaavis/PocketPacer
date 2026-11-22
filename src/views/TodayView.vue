@@ -6,8 +6,9 @@ import AdjustCard from '../components/AdjustCard.vue'
 import AfterAiCard from '../components/AfterAiCard.vue'
 import CompareCard from '../components/CompareCard.vue'
 import PlanCard from '../components/PlanCard.vue'
+import WeatherLocationPicker from '../components/WeatherLocationPicker.vue'
 import { demo } from '../data/demo'
-import { forecastFor, slotHour, type Weather } from '../data/weather'
+import { DEMO_CITY, forecastFor, locationFromActivities, slotHour, type Weather, type WeatherLocation } from '../data/weather'
 import { aiTone } from '../lib/tone'
 import { planToday } from '../plan/basePlan'
 import { planForSlot, runSlots, type RunSlot } from '../plan/timing'
@@ -20,16 +21,31 @@ const checkIn = ref<CheckIn | null>(null)
 const plan = computed(() => planForSlot(basePlan, slot.value))
 const note = ref('')
 const busy = ref(false)
+const activityLocation = locationFromActivities(demo.activities)
+const location = ref<WeatherLocation>(activityLocation ?? DEMO_CITY)
+const locationSource = ref(activityLocation ? 'From your latest activity' : 'Demo default: no city in activity data')
+try {
+  const saved = JSON.parse(localStorage.getItem('pocketpacer.weatherLocation.v1') ?? 'null')
+  if (saved && typeof saved.name === 'string' && saved.name.length <= 200 && Number.isFinite(saved.latitude) && Math.abs(saved.latitude) <= 90 && Number.isFinite(saved.longitude) && Math.abs(saved.longitude) <= 180) { location.value = saved; locationSource.value = 'Your selected city' }
+} catch { /* default demo city */ }
+function selectLocation(value: WeatherLocation) {
+  location.value = value
+  locationSource.value = 'Your selected city'
+  try { localStorage.setItem('pocketpacer.weatherLocation.v1', JSON.stringify(value)) } catch { /* optional */ }
+}
 
 // Weather for the chosen slot's hour; 'loading' until the first answer
 const runHour = computed(() => slotHour(slot.value, basePlan.stats.usualStartHour))
 const weather = ref<Weather | null | 'loading'>('loading')
 const weatherValue = computed(() => (weather.value === 'loading' ? null : weather.value))
 watch(
-  runHour,
-  async (h) => {
+  [runHour, location],
+  async ([h, selectedLocation], _old, onCleanup) => {
+    let active = true
+    onCleanup(() => { active = false })
     weather.value = 'loading'
-    weather.value = await forecastFor(h)
+    const result = await forecastFor(h, selectedLocation)
+    if (active) weather.value = result
   },
   { immediate: true },
 )
@@ -71,6 +87,7 @@ function onResult(result: AdjustResult) {
 <template>
   <div>
     <h1 class="mb-4 text-2xl font-bold text-zinc-50">Today's run</h1>
+    <WeatherLocationPicker :location="location" :source="locationSource" :disabled="busy" @select="selectLocation" />
     <fieldset :disabled="busy" class="mb-4">
       <legend class="mb-2 text-sm font-semibold text-zinc-200">When would you like to run?</legend>
       <div class="grid grid-cols-3 gap-2">

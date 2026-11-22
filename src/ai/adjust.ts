@@ -71,7 +71,7 @@ export function buildAiInput(plan: BasePlan, ctx: AdjustContext) {
     recovery_concerns: signals.concerns,
     recovery_normal: signals.normal,
     readiness: READINESS_TEXT[b.readiness],
-    weather_forecast: forecast?.summary ?? 'No forecast available.',
+    weather_forecast: forecast ? forecast.summary.replace(/^\d\d:\d\d in .*?: /, '') : 'No forecast available.',
     weather_warnings: forecast?.warnings ?? [],
     allowed_session_types: b.allowedTypes,
     distance_km_range: b.allowedTypes.includes('rest') && b.maxKm === 0 ? '0 (rest)' : `${b.minKm}-${b.maxKm}`,

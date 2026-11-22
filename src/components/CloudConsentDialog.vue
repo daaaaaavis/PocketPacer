@@ -13,7 +13,7 @@ const remember = ref(false)
       <h2 id="consent-title" class="text-lg font-semibold text-zinc-50">Use cloud AI?</h2>
       <p class="mt-2 text-sm text-zinc-300">{{ reason }}</p>
       <p class="mt-2 text-sm text-zinc-400">
-        Only a short summary is sent (distances, paces, sleep hours, weather, how you feel). No name, location history or account data.
+        A short summary is sent (distances, paces, sleep hours, weather, how you feel and any note). No location name, coordinates or account data.
       </p>
 
       <label class="mt-4 flex items-center gap-2 text-sm text-zinc-300">
