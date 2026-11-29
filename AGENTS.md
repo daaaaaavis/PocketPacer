@@ -99,9 +99,11 @@ Before a run, the user sees "Today's run":
 - **AI results are saved** in localStorage keyed by a hash of the model input + system prompt
   (`src/ai/resultCache.ts`), so answers stay stable until "Regenerate". Not in Firestore yet.
 - **Charts are hand-built SVG** (`src/components/charts/`), no chart library.
-- **Today screen** shows Before AI (plan), check-in + note, After AI with a debug view, and a
-  comparison of saved answers. Desktop gets two columns; phone stays single column.
-- Local test preview adds a tone selector and morning/midday/evening choices. Later slots use
+- **Today screen** shows Before AI (plan), one input card (time of day, check-in, note) and After AI.
+  The debug view and the comparison of saved answers appear only on the dev server. Desktop gets two
+  columns; phone stays single column. The header **Options** menu holds the AI tone and the weather
+  location (shared state in `src/data/weatherLocation.ts`).
+- Morning/midday/evening choices: later slots use
   an easy alternative; the forecast follows the chosen slot. Bedtime and the remaining timing
   requirements are still incomplete.
 - **The AI context** is one object: `adjustPlan(plan, { checkIn, note, weather, tone }, allowCloud)`;

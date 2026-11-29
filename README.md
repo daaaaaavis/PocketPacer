@@ -82,7 +82,7 @@ answers that don't make sense.
   allowlist ([docs/garmin-data.md](docs/garmin-data.md)).
 - **Weather location:** The latest activity city is used when explicitly present;
   the anonymised demo has no locations, so Amsterdam is the fallback. A saved selection
-  takes precedence. You can search for a town or city
+  takes precedence. Under **Options** (top right) you can search for a town or city
   as you type; the app does not request device location. Search text and selected city
   coordinates are sent to [Open-Meteo](https://open-meteo.com); the AI receives the forecast without the
   location name or coordinates. The choice and forecast cache stay in your browser.

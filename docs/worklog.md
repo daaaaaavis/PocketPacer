@@ -536,3 +536,13 @@ Read it only when you need history: current rules, decisions and milestones live
   Icon cache key bumped to `latvia-3`; NOTICE credits Natural Earth.
 - Validation: `npm run build`; side-by-side render of old and new logo at 385 px and 28 px.
 - Remaining: the Android `ic_pacer.xml` uses the old outline (Kondors).
+
+## 2026-11-29 — Options menu with the weather location; comparison block dev-only (Claude Code)
+- Files: new `src/components/OptionsMenu.vue` (real button with gear icon, chevron, `aria-expanded`;
+  closes on outside click, Escape and navigation; icon-only on phones; 20 rem panel with tone and weather
+  sections), new `src/data/weatherLocation.ts` (shared city state: saved city, else latest activity, else
+  demo default; `aiBusy` blocks changes mid-request), `src/components/WeatherLocationPicker.vue` (menu
+  layout, reads/writes the shared state), `src/App.vue` (uses the menu; header fits one line on phones),
+  `src/views/TodayView.vue` (picker removed; Compare check-ins card only on `npm run dev`), README, AGENTS.md.
+- Validation: `npm run build` (type-check); 21/21 unit tests; screenshots of a production build with the
+  menu opened at 1200 px and 390 px: one-line header, panel inside the screen, no comparison card.

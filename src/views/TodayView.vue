@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { AdjustContext, AdjustResult, CheckIn } from '../ai/adjust'
 import { CHECK_IN_ORDER, clearAll, loadResult, saveResult, type SavedResult } from '../ai/resultCache'
 import type { AiRoute } from '../ai/hybrid'
@@ -7,12 +7,9 @@ import AdjustCard from '../components/AdjustCard.vue'
 import AfterAiCard from '../components/AfterAiCard.vue'
 import CompareCard from '../components/CompareCard.vue'
 import PlanCard from '../components/PlanCard.vue'
-import WeatherLocationPicker from '../components/WeatherLocationPicker.vue'
 import { activeData } from '../data/source'
-import {
-  DEMO_CITY, forecastFor, loadSavedLocation, locationFromActivities, saveLocation, slotHour,
-  type SavedLocation, type Weather, type WeatherLocation,
-} from '../data/weather'
+import { forecastFor, slotHour, type Weather } from '../data/weather'
+import { aiBusy, weatherLocation } from '../data/weatherLocation'
 import { aiTone } from '../lib/tone'
 import { planToday } from '../plan/basePlan'
 import { planForSlot, type RunSlot } from '../plan/timing'
@@ -28,18 +25,13 @@ const note = ref('')
 // Expected AI route while a request runs (null when idle)
 const aiRoute = ref<AiRoute | null>(null)
 const busy = computed(() => aiRoute.value !== null)
-const activityLocation = locationFromActivities(activeData.value.activities)
-// A city the user picked (saved in this browser) wins over the activity location and the demo default
-const savedLocation = loadSavedLocation()
-const location = ref<WeatherLocation>(savedLocation ?? activityLocation ?? DEMO_CITY)
-const locationSource = ref(
-  savedLocation ? 'Your saved city' : activityLocation ? 'From your latest activity' : 'Demo default: no city in activity data',
-)
-function selectLocation(value: SavedLocation) {
-  location.value = value
-  locationSource.value = 'Your saved city'
-  saveLocation(value)
-}
+// The Options menu can't change the city while an AI request runs
+watch(busy, (b) => { aiBusy.value = b })
+onBeforeUnmount(() => { aiBusy.value = false })
+// Chosen in the Options menu (saved city, else latest activity, else demo default)
+const location = weatherLocation
+// Comparing saved answers per check-in is a development aid: dev server only
+const showCompare = import.meta.env.DEV
 
 // Weather for the chosen slot's hour; 'loading' until the first answer
 const runHour = computed(() => slotHour(slot.value, basePlan.stats.usualStartHour))
@@ -94,7 +86,6 @@ function onResult(result: AdjustResult) {
 <template>
   <div>
     <h1 class="mb-4 text-2xl font-bold text-zinc-50">Today's run</h1>
-    <WeatherLocationPicker :location="location" :source="locationSource" :disabled="busy" @select="selectLocation" />
     <div class="grid items-start gap-4 lg:grid-cols-2 lg:gap-6">
       <PlanCard :plan="plan" :weather="weather" :run-hour="runHour" />
       <div class="space-y-4">
@@ -109,7 +100,7 @@ function onResult(result: AdjustResult) {
           @busy="aiRoute = $event"
         />
         <AfterAiCard :plan="plan" :result="busy ? null : current?.result ?? null" :saved-at="current?.savedAt ?? null" :route="aiRoute" />
-        <CompareCard :rows="all" :current="checkIn" @select="checkIn = $event" @clear="onClear" />
+        <CompareCard v-if="showCompare" :rows="all" :current="checkIn" @select="checkIn = $event" @clear="onClear" />
       </div>
     </div>
   </div>
