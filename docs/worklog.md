@@ -498,3 +498,10 @@ Read it only when you need history: current rules, decisions and milestones live
   AI answers; `npm run dev` still does. The safety notes that matter to users ("written by the app",
   source badge) stay. The block's template remains in the bundle but never renders in production.
 - Validation: `npm run build`.
+
+## 2026-11-29 — Time of day and check-in in one block (Claude Code)
+- Files: `src/components/AdjustCard.vue` (new `slot` v-model; "When would you like to run?" above
+  "How do you feel?", same button style, radio semantics), `src/views/TodayView.vue` (separate slot fieldset
+  removed; slot passed to the card).
+- Validation: `npm run build`; 18/18 unit tests; desktop screenshot of a production build (with the Firebase
+  web config) shows one input card and the plan card still following the chosen slot.

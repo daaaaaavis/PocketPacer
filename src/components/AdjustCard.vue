@@ -5,14 +5,17 @@ import { allowCloud, cloudAllowed, revokeCloud } from '../ai/consent'
 import { checkDeviceModel, downloadDeviceModel, type AiRoute, type DeviceStatus } from '../ai/hybrid'
 import type { Weather } from '../data/weather'
 import type { BasePlan } from '../plan/basePlan'
+import { runSlots, type RunSlot } from '../plan/timing'
 import { aiTone } from '../lib/tone'
 import CloudConsentDialog from './CloudConsentDialog.vue'
 
 /**
- * Check-in + "Adjust with AI". The parent owns the check-in (v-model) and the result:
- * it shows saved results per check-in and the After AI block.
+ * Today's inputs in one block: when to run, how you feel, an optional note, then "Adjust with AI".
+ * The parent owns the slot, check-in and note (v-model) and the result: it shows saved results per
+ * check-in and the After AI block.
  */
 const props = defineProps<{ plan: BasePlan; weather: Weather | null; hasSaved: boolean }>()
+const slot = defineModel<RunSlot>('slot', { required: true })
 const checkIn = defineModel<CheckIn | null>('checkIn', { required: true })
 const note = defineModel<string>('note', { required: true })
 /** busy: where the request is expected to run, or null when idle */
@@ -96,7 +99,25 @@ function onDecline() {
 
 <template>
   <section class="rounded-2xl border border-zinc-800 bg-zinc-900 p-5">
-    <h2 class="text-sm font-semibold uppercase tracking-wide text-zinc-400">How do you feel?</h2>
+    <h2 class="text-sm font-semibold uppercase tracking-wide text-zinc-400">When would you like to run?</h2>
+    <div class="mt-3 grid grid-cols-3 gap-2" role="radiogroup" aria-label="When would you like to run today?">
+      <button
+        v-for="s in runSlots"
+        :key="s"
+        type="button"
+        role="radio"
+        :aria-checked="slot === s"
+        class="rounded-xl border px-2 py-2.5 text-sm font-medium capitalize transition-colors disabled:opacity-50"
+        :class="slot === s ? 'border-accent bg-accent/10 text-accent' : 'border-zinc-700 text-zinc-300 hover:border-zinc-500'"
+        :disabled="busy"
+        @click="slot = s"
+      >
+        {{ s }}
+      </button>
+    </div>
+    <p class="mt-2 text-xs text-zinc-500">One workout for today. Midday and evening are shorter and easy.</p>
+
+    <h2 class="mt-5 text-sm font-semibold uppercase tracking-wide text-zinc-400">How do you feel?</h2>
     <div class="mt-3 grid grid-cols-4 gap-2" role="radiogroup" aria-label="How do you feel today?">
       <button
         v-for="c in CHECK_INS"

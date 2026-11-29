@@ -15,7 +15,7 @@ import {
 } from '../data/weather'
 import { aiTone } from '../lib/tone'
 import { planToday } from '../plan/basePlan'
-import { planForSlot, runSlots, type RunSlot } from '../plan/timing'
+import { planForSlot, type RunSlot } from '../plan/timing'
 
 // Read once; the page re-mounts when the data source changes
 const basePlan = planToday(activeData.value)
@@ -95,17 +95,11 @@ function onResult(result: AdjustResult) {
   <div>
     <h1 class="mb-4 text-2xl font-bold text-zinc-50">Today's run</h1>
     <WeatherLocationPicker :location="location" :source="locationSource" :disabled="busy" @select="selectLocation" />
-    <fieldset :disabled="busy" class="mb-4">
-      <legend class="mb-2 text-sm font-semibold text-zinc-200">When would you like to run?</legend>
-      <div class="grid grid-cols-3 gap-2">
-        <button v-for="s in runSlots" :key="s" type="button" :aria-pressed="slot === s" @click="slot = s" class="rounded-xl border px-2 py-3 text-sm capitalize disabled:opacity-50" :class="slot === s ? 'border-accent bg-accent/10 text-accent' : 'border-zinc-700 text-zinc-300'">{{ s }}</button>
-      </div>
-      <p class="mt-2 text-xs text-zinc-400">One workout for today. Midday and evening are shorter and easy; how you feel is taken into account by the AI below.</p>
-    </fieldset>
     <div class="grid items-start gap-4 lg:grid-cols-2 lg:gap-6">
       <PlanCard :plan="plan" :weather="weather" :run-hour="runHour" />
       <div class="space-y-4">
         <AdjustCard
+          v-model:slot="slot"
           v-model:check-in="checkIn"
           v-model:note="note"
           :plan="plan"
