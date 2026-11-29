@@ -75,7 +75,7 @@ Before a run, the user sees "Today's run":
   from code, never from the model. Validated with Zod plus range and consistency checks; one retry
   with feedback; then the plan with safety rules applied.
 - **Hard-coded safety rules** (`src/plan/safety.ts`), applied after the AI and never overridden by it:
-  never longer than planned, weekly increase capped at ~10%, never a harder session type, "sore" or
+  never longer than planned, weekly volume capped at ~10% above the usual week, never a harder session type, "sore" or
   2+ recovery concerns → rest or easy at ≤ half the plan, "tired" → no tempo/strides, illness or pain
   in the note with reduced readiness → rest, thunderstorm forecast → rest, rest is always allowed.
 - Only send summarised, non-identifying values to the cloud.
@@ -86,7 +86,9 @@ Before a run, the user sees "Today's run":
 ## Current decisions
 - **Plans are our own product:** single-day plan from history; no Garmin Coach upcoming workouts
   (the API doesn't expose them) and no multi-week plans.
-- **Weekly target** = max(4-week average, last full week), capped at last full week + 10%.
+- **Weekly target** (`src/plan/weekly.ts`): usual week = median of the last 4 full weeks (robust to one sick
+  or big week). Normal: target max(usual, last week), cap +10%. After a down week (< 70% of usual):
+  comeback target max(75% of usual, last week + 10%), never above usual. The Android `Planner.kt` should match.
 - **Pace follows heart rate:** pace targets come from a per-user pace-HR fit (grade-adjusted pace vs
   average HR, last 8 weeks), never from run names. Easy = zone 2; marked as an estimate when the HR
   target is outside the HRs actually run.
@@ -191,7 +193,7 @@ Keep this checklist up to date as milestones are completed.
 ## Commands
 - `npm run dev`: local dev server (http://localhost:5173)
 - `npm run build`: type-check + production build to `dist/`
-- `node --experimental-strip-types --test tests/timing.test.ts tests/rebase.test.ts tests/relay.test.ts`: unit
+- `node --experimental-strip-types --test tests/timing.test.ts tests/rebase.test.ts tests/relay.test.ts tests/weekly.test.ts`: unit
   tests (Node 22; pass the files, not the folder)
 - `npx firebase-tools@latest deploy --only hosting`: deploy (after `firebase login`)
 - `node --env-file=.env.garmin.local scripts/garmin-export.mjs && node --experimental-strip-types scripts/garmin-anonymise.mjs`:

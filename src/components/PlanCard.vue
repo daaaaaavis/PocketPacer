@@ -21,7 +21,7 @@ function stepText(st: PlanStep) {
 const facts = computed(() => {
   const st = s.value
   const out: { label: string; value: string; note?: string; flag?: boolean }[] = [
-    { label: 'This week', value: `${st.weekToDateKm} / ${st.weeklyTargetKm} km`, note: `cap ${st.weeklyCapKm} km (+10%)` },
+    { label: 'This week', value: `${st.weekToDateKm} / ${st.weeklyTargetKm} km`, note: st.comebackWeek ? `comeback week · usual ${st.usualWeeklyKm} km` : `usual ${st.usualWeeklyKm} km · cap ${st.weeklyCapKm} km (+10%)` },
     { label: 'Last 7 days', value: `${st.last7DaysKm} km` },
     {
       label: 'Last hard session',

@@ -449,3 +449,16 @@ Read it only when you need history: current rules, decisions and milestones live
   the cloud). The route is predicted from Chrome's model status, matching `PREFER_ON_DEVICE`; the badge on
   the answer still shows the actual source.
 - Validation: `npm run build` (type-check) and 12/12 unit tests pass. Not yet seen in a browser.
+
+## 2026-11-29 — Weekly target survives a down week (Claude Code)
+- Problem: after a much lighter week (e.g. illness or travel), the plan said rest, because the weekly cap was last week + 10%.
+- Files: new `src/plan/weekly.ts` (`weeklyVolume`), `src/plan/basePlan.ts` (uses it; new stats
+  `usualWeeklyKm`, `comebackWeek`; a "coming back after a lighter week" reason), `src/components/PlanCard.vue`
+  (shows usual week / comeback week), `src/plan/safety.ts` (comment), `AGENTS.md` (rules), new
+  `tests/weekly.test.ts`.
+- [x] Usual week = median of the last 4 full weeks. Normal week: target max(usual, last week), cap 10% above.
+  Down week (last week < 70% of usual): comeback target max(75% of usual, last week + 10%), never above usual,
+  cap = usual. Recovery signals, check-in and the illness-note rule still apply on top.
+- Validation: `npm run build`; 18/18 unit tests (6 new: sick week, comeback ceiling, normal week, one huge
+  week, slightly light week, no history). Saved AI answers regenerate where the plan changed (cache key).
+- Remaining: mirror the rule in the Android `Planner.kt` (Kondors).

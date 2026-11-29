@@ -4,7 +4,7 @@ import { recoverySignals } from './signals'
 /**
  * Hard-coded safety rules, applied AFTER the AI and never overridden by it (see AGENTS.md):
  * - never longer than the planned distance
- * - never above the weekly cap (last full week + 10%)
+ * - never above the weekly cap (10% above the usual week or last week; the usual week after a down week)
  * - never a harder session type than planned
  * - "sore" or 2+ recovery concerns → rest or an easy run of at most half the plan;
  *   "tired" → no tempo or strides

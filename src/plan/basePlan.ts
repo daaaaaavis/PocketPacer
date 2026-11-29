@@ -1,4 +1,5 @@
 import { dayToDate, type Activity, type DemoData } from '../data/demo'
+import { weeklyVolume } from './weekly'
 
 /**
  * Today's planned session, before any AI adjustment (Milestone 2b).
@@ -34,8 +35,10 @@ export interface HistoryStats {
   last7DaysKm: number
   lastFullWeekKm: number
   avgWeeklyKm4w: number // average of the last 4 full calendar weeks
-  weeklyCapKm: number // safety cap: last full week + 10% (min 10 km)
-  weeklyTargetKm: number // max(4-week average, last full week), capped at weeklyCapKm
+  usualWeeklyKm: number // median of the last 4 full calendar weeks
+  comebackWeek: boolean // last full week was under 70% of usual (illness, travel, taper)
+  weeklyCapKm: number // safety cap: 10% above max(usual, last week), min 10 km; usual in a comeback week
+  weeklyTargetKm: number // max(usual, last week); in a comeback week 75% of usual (or last week + 10%), ≤ usual
   remainingWeekKm: number
   runsLast28d: number
   usualStartHour: number | null // median start hour of runs in the last 28 days (local time)
@@ -183,9 +186,10 @@ export function computeStats(data: DemoData, asOfDay = 0): HistoryStats {
     .map((start) => sum(runs.filter((a) => a.day >= start && a.day <= start + 6)))
   const lastFullWeekKm = fullWeeks[0] ?? 0
   const avgWeeklyKm4w = fullWeeks.length ? fullWeeks.reduce((s, x) => s + x, 0) / fullWeeks.length : 0
-  const weeklyCapKm = Math.max(10, lastFullWeekKm * 1.1)
-  // Hold at least last week's volume (or the 4-week average after a down week), never above the cap
-  const weeklyTargetKm = Math.min(Math.max(avgWeeklyKm4w, lastFullWeekKm) || weeklyCapKm, weeklyCapKm)
+  // Median-based usual week, with a comeback target after a down week (see weekly.ts)
+  const volume = weeklyVolume(fullWeeks)
+  const weeklyCapKm = volume.capKm
+  const weeklyTargetKm = volume.targetKm
   const weekToDateKm = sum(runs.filter((a) => a.day >= weekStart))
 
   const lastDay = (xs: Activity[]) => (xs.length ? asOfDay - Math.max(...xs.map((a) => a.day)) : null)
@@ -218,6 +222,8 @@ export function computeStats(data: DemoData, asOfDay = 0): HistoryStats {
     last7DaysKm: round1(sum(runs.filter((a) => a.day > asOfDay - 7))),
     lastFullWeekKm: round1(lastFullWeekKm),
     avgWeeklyKm4w: round1(avgWeeklyKm4w),
+    usualWeeklyKm: round1(volume.usualKm),
+    comebackWeek: volume.comeback,
     weeklyCapKm: round1(weeklyCapKm),
     weeklyTargetKm: round1(weeklyTargetKm),
     remainingWeekKm: round1(Math.max(0, weeklyTargetKm - weekToDateKm)),
@@ -254,6 +260,12 @@ export function planToday(data: DemoData, asOfDay = 0): BasePlan {
   const easyKm = s.typicalEasyKm ?? 6
   const ranToday = s.completedToday.filter((a) => a.type === 'running')
   const isWeekend = s.weekday >= 5
+
+  if (s.comebackWeek) {
+    reasons.push(
+      `Coming back after a lighter week (${s.lastFullWeekKm} km vs your usual ${s.usualWeeklyKm} km), so this week aims for ${s.weeklyTargetKm} km.`,
+    )
+  }
 
   // --- 1. Pick the session type (first matching rule wins) -------------------------
   let type: SessionType
