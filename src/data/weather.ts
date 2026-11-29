@@ -15,6 +15,33 @@ export interface WeatherLocation { name: string; latitude: number; longitude: nu
 export function locationFromActivities(activities: readonly { day: number; weatherLocation?: WeatherLocation }[]): WeatherLocation | null {
   return activities.filter(a => a.day <= 0 && a.weatherLocation).sort((a, b) => b.day - a.day)[0]?.weatherLocation ?? null
 }
+
+/**
+ * The city the user picked, saved in this browser. It always wins over the activity location and the
+ * demo default, and stays until the user picks another one (switching data sources doesn't touch it).
+ */
+const SAVED_LOCATION_KEY = 'pocketpacer.weatherLocation.v1'
+const SavedLocation = z.object({
+  name: z.string().min(1).max(200),
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  countryCode: z.string().regex(/^[A-Z]{2}$/).optional(),
+})
+export type SavedLocation = z.infer<typeof SavedLocation>
+
+export function loadSavedLocation(): SavedLocation | null {
+  try {
+    const parsed = SavedLocation.safeParse(JSON.parse(localStorage.getItem(SAVED_LOCATION_KEY) ?? 'null'))
+    return parsed.success ? parsed.data : null
+  } catch {
+    return null
+  }
+}
+
+export function saveLocation(location: SavedLocation): void {
+  try { localStorage.setItem(SAVED_LOCATION_KEY, JSON.stringify(SavedLocation.parse(location))) } catch { /* private window: this session only */ }
+}
+
 const CACHE_KEY = 'pocketpacer.weather.v2:'
 const FRESH_MS = 30 * 60_000
 

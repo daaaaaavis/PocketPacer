@@ -9,7 +9,10 @@ import CompareCard from '../components/CompareCard.vue'
 import PlanCard from '../components/PlanCard.vue'
 import WeatherLocationPicker from '../components/WeatherLocationPicker.vue'
 import { activeData } from '../data/source'
-import { DEMO_CITY, forecastFor, locationFromActivities, slotHour, type Weather, type WeatherLocation } from '../data/weather'
+import {
+  DEMO_CITY, forecastFor, loadSavedLocation, locationFromActivities, saveLocation, slotHour,
+  type SavedLocation, type Weather, type WeatherLocation,
+} from '../data/weather'
 import { aiTone } from '../lib/tone'
 import { planToday } from '../plan/basePlan'
 import { planForSlot, runSlots, type RunSlot } from '../plan/timing'
@@ -26,16 +29,16 @@ const note = ref('')
 const aiRoute = ref<AiRoute | null>(null)
 const busy = computed(() => aiRoute.value !== null)
 const activityLocation = locationFromActivities(activeData.value.activities)
-const location = ref<WeatherLocation>(activityLocation ?? DEMO_CITY)
-const locationSource = ref(activityLocation ? 'From your latest activity' : 'Demo default: no city in activity data')
-try {
-  const saved = JSON.parse(localStorage.getItem('pocketpacer.weatherLocation.v1') ?? 'null')
-  if (saved && typeof saved.name === 'string' && saved.name.length <= 200 && Number.isFinite(saved.latitude) && Math.abs(saved.latitude) <= 90 && Number.isFinite(saved.longitude) && Math.abs(saved.longitude) <= 180) { location.value = saved; locationSource.value = 'Your selected city' }
-} catch { /* default demo city */ }
-function selectLocation(value: WeatherLocation) {
+// A city the user picked (saved in this browser) wins over the activity location and the demo default
+const savedLocation = loadSavedLocation()
+const location = ref<WeatherLocation>(savedLocation ?? activityLocation ?? DEMO_CITY)
+const locationSource = ref(
+  savedLocation ? 'Your saved city' : activityLocation ? 'From your latest activity' : 'Demo default: no city in activity data',
+)
+function selectLocation(value: SavedLocation) {
   location.value = value
-  locationSource.value = 'Your selected city'
-  try { localStorage.setItem('pocketpacer.weatherLocation.v1', JSON.stringify(value)) } catch { /* optional */ }
+  locationSource.value = 'Your saved city'
+  saveLocation(value)
 }
 
 // Weather for the chosen slot's hour; 'loading' until the first answer

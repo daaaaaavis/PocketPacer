@@ -476,3 +476,12 @@ Read it only when you need history: current rules, decisions and milestones live
   0–3.5 km, no note → rest, "tired" → rest, already ran today → rest; an oversized easy proposal is capped.
   Not yet run against a real model (system prompt changed, so saved answers regenerate).
 - Remaining: check on-device and cloud answers with the note; mirror in Android `Planner.kt`/`AiCoach.kt`.
+
+## 2026-11-29 — Header link, search-as-you-type city, saved city (Claude Code)
+- Files: `src/App.vue` (logo + title link to Today), `src/components/WeatherLocationPicker.vue` (debounced
+  400 ms search while typing, older requests aborted, inputs stay enabled, Enter searches at once, no Search
+  button), `src/data/weather.ts` (`loadSavedLocation`/`saveLocation`, Zod-validated, with the country code),
+  `src/views/TodayView.vue` (saved city first, then activity location, then demo default).
+- [x] The saved city was already stored and nothing in the code removes it; it now loads through one
+  validated helper, remembers the country code for the next search, and is labelled "Your saved city".
+- Validation: `npm run build`; 18/18 unit tests. Not yet tried in a browser.
