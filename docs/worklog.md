@@ -576,3 +576,16 @@ Read it only when you need history: current rules, decisions and milestones live
   history rewrite verified: 13 commits, no old values, only no-reply emails, demo.json identical to the web's.
 - Not checkable from code: App Check enforcement, API key restrictions and budget alerts (consoles).
 - Validation: 23/23 unit tests (2 new relay tests), `npm run build`.
+
+## 2026-11-29 — Fresh-clone check and README for judges (Claude Code)
+- Fresh clone + `npm install` + `.env.local` + `npm run build` + 23/23 tests: works. Found and fixed: the
+  lockfile lacked the new `license` field (synced); the Firebase SDK warns below Node 24.12 (README now says
+  Node 24, 22 works with warnings); the Firebase CLI is no longer a requirement.
+- README: new "#BuildHybridAI 2026" section (platforms, links, team, built during the contest from
+  Nov 21/22 with no earlier code, what isn't ours, AI coding assistants, notes for judges incl. the free
+  Gemini tier); Try-it steps for rest-day runs and Options; weekly target and safety rules brought up to
+  date; App Check per platform; API key restriction note in Deploy.
+- Owner checks done today: App Check enforced for Firebase AI Logic (84/101 verified, 17 invalid from before
+  the domain fix); Firestore, Storage and Auth not enabled; web API key restricted to the live site and
+  localhost and to the AI Logic, App Check and Installations APIs (cloud verified in Firefox afterwards);
+  no billing account, so no costs possible.
