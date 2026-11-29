@@ -8,6 +8,7 @@ import { recoverySignals } from './signals'
  * - never a harder session type than planned
  * - "sore" or 2+ recovery concerns → rest or an easy run of at most half the plan;
  *   "tired" → no tempo or strides
+ * - planned rest day → rest, or (only when the note asks to run and readiness allows) a short easy run
  * - rest is always allowed
  * The same limits are sent to the model, so it can choose within them.
  */
@@ -35,9 +36,31 @@ const RANK: Record<SessionType, number> = { rest: 0, easy: 1, long: 2, strides: 
 
 const floorHalf = (n: number) => Math.floor(n * 2) / 2
 
+/**
+ * On a planned rest day: the longest optional easy run allowed when the athlete asks for one,
+ * or 0 when the rest day should stand (already ran today, tired/sore, any recovery concern, or
+ * no room left under the weekly cap). Shorter after 3+ days in a row.
+ */
+export function optionalRunKm(base: BasePlan, checkIn: CheckIn | null): number {
+  const s = base.stats
+  if (base.sessionType !== 'rest') return 0
+  if (s.completedToday.some((a) => a.type === 'running')) return 0
+  if (checkIn === 'tired' || checkIn === 'sore') return 0
+  if (recoverySignals(base).concerns.length) return 0
+  const easyKm = s.typicalEasyKm ?? 6
+  const capLeft = Math.max(0, s.weeklyCapKm - s.weekToDateKm)
+  const km = floorHalf(Math.min(easyKm * (s.consecutiveRunDays >= 3 ? 0.5 : 0.75), capLeft))
+  return km >= MIN_RUN_KM ? km : 0
+}
+
 export function limitsFor(base: BasePlan, checkIn: CheckIn | null): Limits {
   const why: string[] = []
-  if (base.sessionType === 'rest') return { allowedTypes: ['rest'], maxDistanceKm: 0, why }
+  if (base.sessionType === 'rest') {
+    const optional = optionalRunKm(base, checkIn)
+    if (!optional) return { allowedTypes: ['rest'], maxDistanceKm: 0, why }
+    why.push(`Planned rest day: an optional easy run of up to ${optional} km if you want one.`)
+    return { allowedTypes: ['rest', 'easy'], maxDistanceKm: optional, why }
+  }
 
   // The planned type or anything easier; "long" only when a long run was planned
   let allowedTypes = (Object.keys(RANK) as SessionType[]).filter(

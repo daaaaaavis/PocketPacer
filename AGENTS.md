@@ -78,6 +78,9 @@ Before a run, the user sees "Today's run":
   never longer than planned, weekly volume capped at ~10% above the usual week, never a harder session type, "sore" or
   2+ recovery concerns → rest or easy at ≤ half the plan, "tired" → no tempo/strides, illness or pain
   in the note with reduced readiness → rest, thunderstorm forecast → rest, rest is always allowed.
+  Planned rest day → rest, unless the note asks to run (AI `note_type: wants_more`), check-in isn't
+  tired/sore, no recovery concerns and no run yet today: then an optional easy run ≤ 75% of the typical easy
+  run (50% after 3+ days in a row), within the weekly cap (`optionalRunKm`).
 - Only send summarised, non-identifying values to the cloud.
 - Show in the UI whether the result came from on-device or cloud.
 - **Cloud is opt-in:** without consent use `InferenceMode.ONLY_ON_DEVICE`; after consent use

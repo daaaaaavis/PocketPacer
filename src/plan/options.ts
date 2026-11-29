@@ -48,14 +48,23 @@ export function readinessOf(plan: BasePlan, checkIn: CheckIn | null): Readiness 
 /**
  * @param flexible true when there is an athlete note or a weather warning: both are valid reasons
  *   to go shorter than usual or rest, so the minimum is dropped and rest is allowed.
+ * @param hasNote true when there is an athlete note (on a rest day it may ask for a run)
  */
-export function boundsFor(plan: BasePlan, checkIn: CheckIn | null, flexible: boolean): Bounds {
+export function boundsFor(plan: BasePlan, checkIn: CheckIn | null, flexible: boolean, hasNote = false): Bounds {
   const readiness = readinessOf(plan, checkIn)
   const limits = limitsFor(plan, checkIn)
   const km = plan.distanceKm
   const planned = plan.sessionType
 
   if (planned === 'rest') {
+    // An optional easy run is only offered when there is a note (the athlete may be asking to run);
+    // the safety step keeps it only if the AI reads the note as wanting to run.
+    if (hasNote && limits.maxDistanceKm >= MIN_RUN_KM) {
+      return {
+        readiness, allowedTypes: ['rest', 'easy'], minKm: 0, maxKm: limits.maxDistanceKm,
+        typical: ['Rest day as planned', `If you want to run: easy ${limits.maxDistanceKm} km`],
+      }
+    }
     return { readiness, allowedTypes: ['rest'], minKm: 0, maxKm: 0, typical: ['Rest day as planned'] }
   }
 

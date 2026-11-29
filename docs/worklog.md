@@ -462,3 +462,17 @@ Read it only when you need history: current rules, decisions and milestones live
 - Validation: `npm run build`; 18/18 unit tests (6 new: sick week, comeback ceiling, normal week, one huge
   week, slightly light week, no history). Saved AI answers regenerate where the plan changed (cache key).
 - Remaining: mirror the rule in the Android `Planner.kt` (Kondors).
+
+## 2026-11-29 — Optional run on a planned rest day (Claude Code)
+- Problem (owner): check-in "Great" plus the note "I want to run today" on a rest day still gave rest, because
+  the AI's limits on a rest day were rest only.
+- Files: `src/plan/safety.ts` (`optionalRunKm`; rest-day limits allow easy up to it), `src/plan/options.ts`
+  (rest-day bounds offer easy only when there is a note), `src/ai/adjust.ts` (passes `hasNote`; prompt rule
+  and example 7; safety gate: a rest day becomes a run only when the AI classified the note as `wants_more`),
+  `AGENTS.md` (safety rules).
+- [x] Optional easy run: ≤ 75% of the typical easy run (50% after 3+ days in a row), within the weekly cap,
+  only if not tired/sore, no recovery concerns and no run yet today. Without a note the rest day stands.
+- Validation: `npm run build`; 18/18 unit tests; a jiti check on demo rest days: "great" + note → rest/easy
+  0–3.5 km, no note → rest, "tired" → rest, already ran today → rest; an oversized easy proposal is capped.
+  Not yet run against a real model (system prompt changed, so saved answers regenerate).
+- Remaining: check on-device and cloud answers with the note; mirror in Android `Planner.kt`/`AiCoach.kt`.
