@@ -435,3 +435,7 @@ Read it only when you need history: current rules, decisions and milestones live
 - Remaining: owner adds `pocketpacer.vercel.app` to the reCAPTCHA Enterprise key; then verify on-device
   (desktop Chrome), cloud after consent (phone), and a real-key Garmin import on the live site.
   Preview env vars not set (preview URLs would also fail App Check).
+- [x] Owner added `pocketpacer.vercel.app` to the reCAPTCHA Enterprise key. The first cloud call failed with
+  `401 Firebase App Check token is invalid` (the live bundle's site key and app ID matched `.env.local`, so
+  the domain change had not taken effect yet); a few minutes later the owner confirmed cloud AI works on
+  the live site. 8b ticked. Still to verify live: on-device in desktop Chrome and a real-key Garmin import.

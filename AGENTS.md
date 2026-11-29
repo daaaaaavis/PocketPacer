@@ -159,10 +159,11 @@ Before a run, the user sees "Today's run":
 8. [ ] Move hosting to Vercel (same plan doc):
    - [x] 8a. `vercel.json` + `api/garmin.ts` relay (Garmin paths only, own-origin only, no key storage or logs).
      Unit-tested; routing confirmed live (2026-11-29).
-   - [ ] 8b. Owner: Vercel account + login and the seven `VITE_*` env vars (production) are done; still to do:
-     add `pocketpacer.vercel.app` to the reCAPTCHA Enterprise key's domains.
-   - [ ] 8c. Deployed to https://pocketpacer.vercel.app and README/Stack updated; still to verify live:
-     on-device (desktop Chrome), cloud after consent (phone, App Check), and a real-key Garmin import.
+   - [x] 8b. Owner: Vercel account + login, the seven `VITE_*` env vars (production), and
+     `pocketpacer.vercel.app` added to the reCAPTCHA Enterprise key's domains.
+   - [ ] 8c. Deployed to https://pocketpacer.vercel.app and README/Stack updated; cloud AI with App Check
+     verified live by the owner (2026-11-29). Still to verify live: on-device (desktop Chrome) and a
+     real-key Garmin import.
 
 Keep this checklist up to date as milestones are completed.
 
