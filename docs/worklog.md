@@ -527,3 +527,12 @@ Read it only when you need history: current rules, decisions and milestones live
   command); behaviour diff of 21 days before/after.
 - Remaining: rewrite history in both repos so old `demo.json` / `docs/garmin-data.md` versions are replaced
   (and optionally author emails); copy the new `demo.json` and NOTICE wording into the Android repo.
+
+## 2026-11-29 — Logo outline from Natural Earth (Claude Code)
+- The earlier outline was traced by an AI from a reference image whose source is unknown, so its licence was
+  unclear. `public/favicon.svg` now uses Latvia from Natural Earth's 1:50m countries (public domain),
+  projected with longitudes scaled by cos(latitude) into the same 708×432 box (styling and contour lines
+  unchanged), 126 of 140 points kept. New `scripts/logo-outline.mjs` regenerates the path from the GeoJSON.
+  Icon cache key bumped to `latvia-3`; NOTICE credits Natural Earth.
+- Validation: `npm run build`; side-by-side render of old and new logo at 385 px and 28 px.
+- Remaining: the Android `ic_pacer.xml` uses the old outline (Kondors).
