@@ -451,7 +451,8 @@ Read it only when you need history: current rules, decisions and milestones live
 - Validation: `npm run build` (type-check) and 12/12 unit tests pass. Not yet seen in a browser.
 
 ## 2026-11-29 — Weekly target survives a down week (Claude Code)
-- Problem: after a much lighter week (e.g. illness or travel), the plan said rest, because the weekly cap was last week + 10%.
+- Problem: after a much lighter week (e.g. illness or travel), the plan said rest, because the weekly cap was
+  last week + 10%.
 - Files: new `src/plan/weekly.ts` (`weeklyVolume`), `src/plan/basePlan.ts` (uses it; new stats
   `usualWeeklyKm`, `comebackWeek`; a "coming back after a lighter week" reason), `src/components/PlanCard.vue`
   (shows usual week / comeback week), `src/plan/safety.ts` (comment), `AGENTS.md` (rules), new
