@@ -29,7 +29,8 @@ building it; [docs/worklog.md](docs/worklog.md) records each step and how it was
 **For judges.** Start on the live site in desktop Chrome (139+) for on-device answers, or on a phone and
 allow cloud AI when asked. Cloud answers use the free Gemini tier and may be rate-limited at busy times;
 on-device answers don't depend on it. The demo is re-dated so "today" is always the last day of the
-sample data.
+sample data. That day has two recovery warnings (HRV below baseline, resting heart rate up), so the
+safety limits leave the AI only rest, whatever the check-in; the answer says why in one sentence.
 
 ## Try it (no account needed)
 
