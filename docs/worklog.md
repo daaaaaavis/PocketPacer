@@ -597,3 +597,14 @@ Read it only when you need history: current rules, decisions and milestones live
   (Node-only, unused). Fixed with `"overrides": {"@grpc/grpc-js": "^1.13.6"}` → 1.14.7; `npm audit` 0
   vulnerabilities. Fresh-clone install, build and 23/23 tests pass; the browser bundle is byte-identical
   (`index-CJZpSP5q.js`), so nothing users run changed.
+
+## 2026-11-29 — Demo "today" works on every weekday (Claude Code)
+- Problem (owner): the demo always answered rest. Day 0 had HRV below baseline and resting HR up, so the
+  limits left only rest for every check-in; and because day 0 is the visitor's real today and plans use
+  calendar weeks, a Sunday visitor also got only 3.5 km (a day -6 run filled the week).
+- New `scripts/demo-story.mjs` (after `demo-alter.mjs`, run-once guard): day 0 HRV 71 ms (baseline 62–85),
+  resting HR 54 bpm (28-day average), the day -6 run moved to day -7. `src/data/demo.json` regenerated.
+- Checked for all 7 weekdays with a mocked date: 0 recovery warnings; morning plan easy 9.5 km (Mon–Fri) or
+  long 14.5 km (Sat/Sun), midday/evening 7–13 km; Great 8.5–14.5 km, Tired 5–12 km or rest, Sore ≤ 4.5–7 km
+  or rest. README (judges' note, refresh steps), `docs/garmin-data.md`, AGENTS.md updated.
+- Validation: `npm run build`; 23/23 unit tests. Android needs the new `demo.json` (Kondors).

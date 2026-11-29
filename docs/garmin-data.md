@@ -15,6 +15,9 @@ Garmin Personal API ──► scripts/garmin-export.mjs ──► garmin-raw/*.j
                          scripts/demo-alter.mjs              (shifts, scales and jitters the health values)
                                   │
                                   ▼
+                         scripts/demo-story.mjs              (shapes "today": normal recovery, room in the week)
+                                  │
+                                  ▼
                          src/data/demo.json                 (committed, anonymised + altered, used by the app)
 ```
 
@@ -24,7 +27,13 @@ Refresh:
 node --env-file=.env.garmin.local scripts/garmin-export.mjs [days=84]
 node --experimental-strip-types scripts/garmin-anonymise.mjs
 node scripts/demo-alter.mjs
+node scripts/demo-story.mjs
 ```
+
+`demo-story.mjs` makes the demo useful on any weekday (day 0 is always the visitor's today and plans use
+calendar weeks): last night's HRV inside the baseline, this morning's resting HR at the 28-day average, and
+the run on day -6 moved to day -7 so it never fills a Sunday's week. Checked for all 7 weekdays: no
+recovery warnings today and a 7–14.5 km planned run, so the check-in changes the AI's answer.
 
 `demo-alter.mjs` is deterministic (fixed seed) and refuses to run twice on the same file. Heart rate uses
 one consistent transform (zones still fit), HRV is scaled together with its baseline, runs get ±6 %

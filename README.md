@@ -29,8 +29,9 @@ building it; [docs/worklog.md](docs/worklog.md) records each step and how it was
 **For judges.** Start on the live site in desktop Chrome (139+) for on-device answers, or on a phone and
 allow cloud AI when asked. Cloud answers use the free Gemini tier and may be rate-limited at busy times;
 on-device answers don't depend on it. The demo is re-dated so "today" is always the last day of the
-sample data. That day has two recovery warnings (HRV below baseline, resting heart rate up), so the
-safety limits leave the AI only rest, whatever the check-in; the answer says why in one sentence.
+sample data, with normal recovery and a 7–14.5 km run planned, so the check-in changes the answer: Great
+keeps the run, Tired shortens it, Sore halves it or rests, and a note like "only 30 minutes" sets the
+distance.
 
 ## Try it (no account needed)
 
@@ -152,6 +153,7 @@ key in `.env.garmin.local` (gitignored) as `GARMIN_API_KEY=...`, then:
 node --env-file=.env.garmin.local scripts/garmin-export.mjs   # raw data into gitignored garmin-raw/
 node --experimental-strip-types scripts/garmin-anonymise.mjs # anonymised src/data/demo.json
 node scripts/demo-alter.mjs                                   # alter the health values (once)
+node scripts/demo-story.mjs                                   # shape "today" for the demo (once)
 ```
 
 Check the output before committing it (see [docs/garmin-data.md](docs/garmin-data.md)).

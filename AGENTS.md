@@ -50,8 +50,9 @@ Before a run, the user sees "Today's run":
   `src/data/demo.ts`. Build recommendation inputs from this same dataset, with consistent units and
   explicitly labelled time windows (calendar weeks versus rolling periods).
 - **Demo mode (default):** bundled sample JSON from our own Garmin accounts, anonymised and then with its
-  health values altered (`scripts/demo-alter.mjs`, fixed seed). Judges use this. Never commit unaltered
-  personal values. Format, endpoints and what is stripped: [docs/garmin-data.md](docs/garmin-data.md).
+  health values altered (`scripts/demo-alter.mjs`, fixed seed), and "today" shaped so it works on any
+  weekday (`scripts/demo-story.mjs`: normal recovery, a 7–14.5 km run planned). Judges use this. Never
+  commit unaltered personal values. Format, endpoints and what is stripped: [docs/garmin-data.md](docs/garmin-data.md).
 - **Optional:** our own data via the Garmin Connect Personal API (personal use, read-only). The key is
   exchanged for a 24h access token (no refresh). Keep it as a local dev script that writes the JSON;
   never ship the key.
@@ -205,8 +206,9 @@ Keep this checklist up to date as milestones are completed.
 - `node --experimental-strip-types --test tests/timing.test.ts tests/rebase.test.ts tests/relay.test.ts tests/weekly.test.ts tests/weather-location.test.ts`: unit
   tests (Node 22; pass the files, not the folder)
 - `npx firebase-tools@latest deploy --only hosting`: deploy (after `firebase login`)
-- `node --env-file=.env.garmin.local scripts/garmin-export.mjs && node --experimental-strip-types scripts/garmin-anonymise.mjs && node scripts/demo-alter.mjs`:
+- `node --env-file=.env.garmin.local scripts/garmin-export.mjs && node --experimental-strip-types scripts/garmin-anonymise.mjs && node scripts/demo-alter.mjs && node scripts/demo-story.mjs`:
   refresh the demo data from your own Garmin account (key in gitignored `.env.garmin.local`), then alter it
+  and shape "today"
 - AI evaluation (dev server, desktop Chrome console):
   `const { runEval } = await import('/src/dev/evalAdjust.ts'); const r = await runEval({ days: 6 }); console.table(r.rows)`
   (add `allowCloud: 'cloud-only'` to test the cloud model)
