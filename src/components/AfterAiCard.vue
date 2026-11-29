@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { SYSTEM_PROMPT, type AdjustResult } from '../ai/adjust'
 import type { AiRoute } from '../ai/hybrid'
 import type { BasePlan, SessionType } from '../plan/basePlan'
-import type { Session } from '../plan/safety'
+import { runAnyway, type RunAnyway, type Session } from '../plan/safety'
 import SourceBadge from './SourceBadge.vue'
 
 /** "After AI" block: the final session, plus (dev server only) debug details of how it came about. */
@@ -28,6 +28,22 @@ const changed = computed(() => {
   const r = props.result
   return !!r && (r.session.sessionType !== props.plan.sessionType || r.session.distanceKm !== props.plan.distanceKm)
 })
+
+// "Run anyway": only on a planned rest day whose answer is still rest. Decided in code, not by the AI.
+const restDay = computed(() => props.plan.sessionType === 'rest' && props.result?.session.sessionType === 'rest')
+// The athlete asked to run but code kept the rest day: say why, in fixed words
+const askedToRun = computed(() => restDay.value && props.result?.noteType === 'wants_more' && !!props.result.restBlocker)
+const chosen = ref<RunAnyway | null>(null)
+watch(() => props.result, () => { chosen.value = null })
+function chooseRun() {
+  const r = props.result
+  if (!r) return
+  chosen.value = runAnyway(props.plan, {
+    thunderstorm: r.thunderstorm ?? false,
+    illnessOrPain: r.noteType === 'illness_or_pain',
+    restWhy: r.restBlocker ?? null,
+  })
+}
 
 /** Did the safety rules change the AI's proposal? */
 const safetyChanged = (p: Session | null, s: Session) =>
@@ -87,6 +103,35 @@ function pretty(text: string | null) {
       </p>
       <p class="mt-2 text-sm text-zinc-100">{{ result.session.reason }}</p>
       <p v-if="result.reasonByCode" class="mt-2 text-xs text-zinc-400">The AI's wording could not be used, so this explanation was written by the app and may not match your selected tone.</p>
+      <p v-if="askedToRun" class="mt-2 text-xs text-zinc-400">
+        You asked to run, but no extra run is offered today: {{ result.restBlocker }}.
+      </p>
+
+      <!-- Run anyway (planned rest day only; the athlete's own choice, worked out in code) -->
+      <div v-if="restDay" class="mt-4 border-t border-zinc-800 pt-4">
+        <button
+          v-if="!chosen"
+          type="button"
+          class="cursor-pointer rounded-xl border border-zinc-700 px-4 py-2 text-sm font-medium text-zinc-200 hover:border-zinc-500"
+          @click="chooseRun"
+        >
+          Run anyway
+        </button>
+        <p v-else-if="!chosen.ok" class="text-sm text-amber-200" role="status">{{ chosen.why }}</p>
+        <div v-else role="status">
+          <p class="text-xs font-medium uppercase tracking-wide text-amber-300">Your choice</p>
+          <div class="mt-1 flex items-baseline justify-between gap-3">
+            <p class="text-xl font-bold text-zinc-50">Easy run</p>
+            <p class="text-xl font-bold text-zinc-200">{{ chosen.session.distanceKm }} km</p>
+          </div>
+          <p class="mt-2 text-sm text-zinc-300">{{ chosen.session.targetPaceOrEffort }}</p>
+          <p class="mt-2 text-sm text-zinc-100">Keep it short and relaxed, and stop if anything feels off.</p>
+          <p class="mt-1 text-xs text-zinc-400">{{ chosen.why }}</p>
+          <button type="button" class="mt-3 cursor-pointer text-xs text-zinc-400 underline hover:text-zinc-200" @click="chosen = null">
+            Back to the rest day
+          </button>
+        </div>
+      </div>
 
       <!-- Debug (dev server only) -->
       <div v-if="showDebug" class="mt-4 space-y-2 border-t border-zinc-800 pt-3 text-xs">

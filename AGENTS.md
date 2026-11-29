@@ -81,7 +81,10 @@ Before a run, the user sees "Today's run":
   in the note with reduced readiness → rest, thunderstorm forecast → rest, rest is always allowed.
   Planned rest day → rest, unless the note asks to run (AI `note_type: wants_more`), check-in isn't
   tired/sore, no recovery concerns and no run yet today: then an optional easy run ≤ 75% of the typical easy
-  run (50% after 3+ days in a row), within the weekly cap (`optionalRunKm`).
+  run (50% after 3+ days in a row), within the weekly cap (`optionalRunKm`). When it's blocked, the AI gets
+  the reason (`extra_run_not_allowed_because`) and the card repeats it. **Run anyway** (planned rest day with
+  a rest answer only): the athlete's own choice, set in code, not by the AI (`runAnyway`): easy, half the
+  typical easy run, ≥ 2 km, labelled "not recommended today"; blocked only by a thunderstorm or illness/pain.
 - Only send summarised, non-identifying values to the cloud.
 - Show in the UI whether the result came from on-device or cloud.
 - **Cloud is opt-in:** without consent use `InferenceMode.ONLY_ON_DEVICE`; after consent use

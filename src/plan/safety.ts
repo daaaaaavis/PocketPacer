@@ -42,15 +42,73 @@ const floorHalf = (n: number) => Math.floor(n * 2) / 2
  * no room left under the weekly cap). Shorter after 3+ days in a row.
  */
 export function optionalRunKm(base: BasePlan, checkIn: CheckIn | null): number {
+  if (base.sessionType !== 'rest' || optionalRunBlocker(base, checkIn)) return 0
+  return optionalKm(base)
+}
+
+function optionalKm(base: BasePlan): number {
   const s = base.stats
-  if (base.sessionType !== 'rest') return 0
-  if (s.completedToday.some((a) => a.type === 'running')) return 0
-  if (checkIn === 'tired' || checkIn === 'sore') return 0
-  if (recoverySignals(base).concerns.length) return 0
   const easyKm = s.typicalEasyKm ?? 6
   const capLeft = Math.max(0, s.weeklyCapKm - s.weekToDateKm)
   const km = floorHalf(Math.min(easyKm * (s.consecutiveRunDays >= 3 ? 0.5 : 0.75), capLeft))
   return km >= MIN_RUN_KM ? km : 0
+}
+
+/** Short, plain wording for a recovery concern (from signals.ts), for the athlete and the AI. */
+function shortConcern(c: string): string {
+  if (c.startsWith('HRV')) return 'your HRV is below your baseline'
+  if (c.startsWith('Resting')) return 'your resting heart rate is higher than usual'
+  if (c.startsWith('Slept')) return 'you slept well under your need'
+  if (c.startsWith('Body Battery')) return 'your Body Battery is low'
+  return c.replace(/\.$/, '')
+}
+
+const joinAnd = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`)
+
+/**
+ * On a planned rest day: why an optional run is NOT offered (plain words), or null when it is.
+ * The AI gets this so it can say clearly why today stays a rest day.
+ */
+export function optionalRunBlocker(base: BasePlan, checkIn: CheckIn | null): string | null {
+  const s = base.stats
+  if (base.sessionType !== 'rest') return null
+  if (s.completedToday.some((a) => a.type === 'running')) return 'you already ran today'
+  if (checkIn === 'tired' || checkIn === 'sore') return `you said you feel ${checkIn}`
+  const concerns = recoverySignals(base).concerns
+  if (concerns.length) return joinAnd(concerns.map(shortConcern))
+  if (!optionalKm(base)) return "this week's distance is already at its safe limit"
+  return null
+}
+
+export type RunAnyway =
+  | { ok: true; session: Session; why: string }
+  | { ok: false; why: string }
+
+/**
+ * "Run anyway": the athlete's own choice to run when the recommendation is rest. Decided in code
+ * (no AI): a short easy run of half the typical easy distance, within the weekly cap where possible,
+ * never under the 2 km minimum. Hard blocks: a thunderstorm forecast, or illness/pain in the note.
+ */
+export function runAnyway(
+  base: BasePlan,
+  opts: { thunderstorm: boolean; illnessOrPain: boolean; restWhy: string | null },
+): RunAnyway {
+  if (opts.thunderstorm) return { ok: false, why: 'A thunderstorm is forecast for your run time, so even an easy run isn’t safe.' }
+  if (opts.illnessOrPain) return { ok: false, why: 'Your note mentions illness or pain, so rest is the only option today.' }
+  const s = base.stats
+  const capLeft = Math.max(0, s.weeklyCapKm - s.weekToDateKm)
+  const km = Math.max(MIN_RUN_KM, floorHalf(Math.min((s.typicalEasyKm ?? 6) * 0.5, capLeft)))
+  const why = opts.restWhy ? `Not recommended today: ${opts.restWhy}.` : 'Not recommended today.'
+  return {
+    ok: true,
+    why,
+    session: {
+      sessionType: 'easy',
+      distanceKm: km,
+      targetPaceOrEffort: base.targetsByType.easy,
+      reason: `Your choice: a short, easy ${km} km. Keep it relaxed and stop if anything feels off. ${why}`,
+    },
+  }
 }
 
 export function limitsFor(base: BasePlan, checkIn: CheckIn | null): Limits {

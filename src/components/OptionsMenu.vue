@@ -61,13 +61,19 @@ watch(() => route.fullPath, () => { open.value = false })
     >
       <section class="p-4">
         <label for="ai-tone" class="text-sm font-semibold text-zinc-100">AI recommendation tone</label>
-        <select
-          id="ai-tone"
-          v-model="aiTone"
-          class="mt-2 w-full cursor-pointer rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-accent/60 focus:outline-none"
-        >
-          <option v-for="tone in tones" :key="tone" :value="tone">{{ tone }}</option>
-        </select>
+        <div class="relative mt-2">
+          <!-- Native arrow hidden (it sits flush right); our own chevron is padded and centred -->
+          <select
+            id="ai-tone"
+            v-model="aiTone"
+            class="block w-full cursor-pointer appearance-none rounded-lg border border-zinc-700 bg-zinc-950 py-2 pl-3 pr-9 text-sm text-zinc-100 focus:border-accent/60 focus:outline-none"
+          >
+            <option v-for="tone in tones" :key="tone" :value="tone">{{ tone }}</option>
+          </select>
+          <svg class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06z" clip-rule="evenodd" />
+          </svg>
+        </div>
         <p class="mt-2 text-xs text-zinc-500">Used for the next AI recommendation. AI wording can vary.</p>
       </section>
       <section class="border-t border-zinc-800 p-4">

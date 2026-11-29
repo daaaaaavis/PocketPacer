@@ -546,3 +546,17 @@ Read it only when you need history: current rules, decisions and milestones live
   `src/views/TodayView.vue` (picker removed; Compare check-ins card only on `npm run dev`), README, AGENTS.md.
 - Validation: `npm run build` (type-check); 21/21 unit tests; screenshots of a production build with the
   menu opened at 1200 px and 390 px: one-line header, panel inside the screen, no comparison card.
+
+## 2026-11-29 — Clear rest-day answers and "Run anyway"; tone dropdown arrow (Claude Code)
+- Problem (owner): "Great" + "I want to run" on a rest day got a reason that sounded like a yes ("but since
+  you're feeling so good…") and then kept rest; the AI never knew why the optional run was blocked.
+- Files: `src/plan/safety.ts` (`optionalRunBlocker` with plain reasons; `runAnyway`), `src/ai/adjust.ts`
+  (`extra_run_not_allowed_because` in the model input, prompt rule + example 8, `restBlocker` and
+  `thunderstorm` on the result), `src/components/AfterAiCard.vue` (fixed line "You asked to run, but no extra
+  run is offered today: …"; **Run anyway** button on a planned rest day with a rest answer only),
+  `src/components/OptionsMenu.vue` (tone select uses its own padded, centred chevron), AGENTS.md.
+- Run anyway: easy, half the typical easy run, within the weekly cap where possible, at least 2 km, labelled
+  "Your choice · not recommended today: <reason>". Blocked only by a thunderstorm forecast or illness/pain
+  in the note. Not saved; resets with a new answer.
+- Validation: `npm run build`; 21/21 unit tests; jiti check on demo rest days (reasons, 4–4.5 km, storm and
+  illness blocks); screenshot of the tone select. Not yet tried against a real model answer.

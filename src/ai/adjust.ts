@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { BasePlan, SessionType } from '../plan/basePlan'
 import { boundsFor, type Bounds, type Readiness } from '../plan/options'
-import { applySafetyRules, type CheckIn, type Session } from '../plan/safety'
+import { applySafetyRules, optionalRunBlocker, type CheckIn, type Session } from '../plan/safety'
 import { recoverySignals } from '../plan/signals'
 import { weatherSignals, type Weather } from '../data/weather'
 import type { Tone } from '../lib/tone'
@@ -74,7 +74,10 @@ export function buildAiInput(plan: BasePlan, ctx: AdjustContext) {
   const text = cleanNote(note)
   const b = boundsFor(plan, checkIn, !!text || !!forecast?.warnings.length, !!text)
   const pace = plan.easyPaceSecPerKm
+  // Rest day with a note: if code doesn't allow an extra run, tell the model why, so it can say so plainly
+  const blocker = text ? optionalRunBlocker(plan, checkIn) : null
   return {
+    ...(blocker ? { extra_run_not_allowed_because: blocker } : {}),
     response_tone: tone,
     planned_session: `${plan.title}, ${plan.distanceKm} km (${WEEKDAYS[s.weekday]}). ${plan.reasons[0] ?? ''}`.trim(),
     check_in: checkIn ? CHECK_IN_TEXT[checkIn] : 'No check-in given.',
@@ -115,6 +118,7 @@ How to choose:
 - With a note, adapt: a time limit sets the distance (use easy_km_in_minutes); muscle tightness means an easy run.
 - Illness symptoms (headache, fever, cold, sore throat, nausea, dizziness) or pain: choose rest, unless readiness is Good and the symptom is mild.
 - Planned rest day with "easy" allowed: if the note says the athlete wants to run, set note_type wants_more and choose an easy run of distance_km_range's maximum. Otherwise keep the rest day.
+- If extra_run_not_allowed_because is given, the athlete cannot run today: choose rest, say plainly that today stays a rest day, and give that reason. Never hint that they may run.
 - For rest, distance_km is 0.
 
 reason: ONE sentence, at most 25 words, to the athlete as "you".
@@ -141,6 +145,8 @@ Examples (illustrate facts and constraints, not the requested writing style; do 
    {"note_type":"wants_more","session_type":"tempo","distance_km":8,"reason":"You feel great and your recovery looks normal, but 8 km is today's safe limit, so keep the planned tempo run."}
 7) planned rest day, check_in "feel great", note "I want to run today", concerns [], types ["rest","easy"], range "0-5"
    {"note_type":"wants_more","session_type":"easy","distance_km":5,"reason":"You feel great and your recovery looks normal, so swap today's rest for a relaxed easy 5 km."}
+8) planned rest day, check_in "feel great", note "I want to run today", extra_run_not_allowed_because "your HRV is below your baseline", types ["rest"], range "0 (rest)"
+   {"note_type":"wants_more","session_type":"rest","distance_km":0,"reason":"Glad you feel great, but today stays a rest day because your HRV is below your baseline."}
 
 Answer with JSON only.`
 
@@ -241,6 +247,10 @@ export interface AdjustResult {
   clamped: boolean
   /** The AI's classification of the athlete's note (null without a note) */
   noteType: NoteType | null
+  /** Planned rest day: why code didn't allow an optional run (null when it did, or no note) */
+  restBlocker: string | null
+  /** A thunderstorm is forecast for the run hour */
+  thunderstorm: boolean
   input: AiInput
 }
 
@@ -257,7 +267,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   })
 }
 
-type Base = Pick<AdjustResult, 'bounds' | 'readiness' | 'note' | 'input'> & { thunderstorm: boolean }
+type Base = Pick<AdjustResult, 'bounds' | 'readiness' | 'note' | 'input' | 'thunderstorm' | 'restBlocker'>
 
 export async function adjustPlan(plan: BasePlan, ctx: AdjustContext, allowCloud: CloudPolicy): Promise<AdjustResult> {
   const { checkIn } = ctx
@@ -270,7 +280,11 @@ export async function adjustPlan(plan: BasePlan, ctx: AdjustContext, allowCloud:
     schema: outputSchema(bounds, !!note),
     prompt: `Choose today's session.\n${JSON.stringify(input)}\n${toneInstruction(input.response_tone)}`,
   }
-  const base: Base = { bounds, readiness: bounds.readiness, note, input, thunderstorm: warnings.some((w) => w.startsWith('THUNDERSTORM')) }
+  const base: Base = {
+    bounds, readiness: bounds.readiness, note, input,
+    thunderstorm: warnings.some((w) => w.startsWith('THUNDERSTORM')),
+    restBlocker: input.extra_run_not_allowed_because ?? null,
+  }
 
   const log: AttemptLog[] = []
   let lastError = 'unknown error'
