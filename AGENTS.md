@@ -57,7 +57,7 @@ Before a run, the user sees "Today's run":
 - **Weather:** Open-Meteo (free, no key), forecast for the chosen slot's hour (the usual start hour from
   history if it falls in that slot, otherwise 07:00 / 12:00 / 18:00). Use an explicitly provided
   activity city if available, otherwise Amsterdam; a saved user-selected city takes precedence.
-  Demo activities have no location. Users can search by city and optional country code. Requested in UTC so no user time zone is
+  Demo activities have no location. Users search by city as they type (no country code). Requested in UTC so no user time zone is
   sent; cached 30 min; labelled when cached or unavailable. Warnings (heat, cold, ice, storm, heavy rain,
   wind) open the AI's limits (no minimum, rest allowed) and go into its input.
 

@@ -485,3 +485,9 @@ Read it only when you need history: current rules, decisions and milestones live
 - [x] The saved city was already stored and nothing in the code removes it; it now loads through one
   validated helper, remembers the country code for the next search, and is labelled "Your saved city".
 - Validation: `npm run build`; 18/18 unit tests. Not yet tried in a browser.
+
+## 2026-11-29 — City search without a country code (Claude Code)
+- Files: `src/components/WeatherLocationPicker.vue` (country field and filter removed; results still show
+  region and country names), `src/data/weather.ts` (saved city no longer stores a country code; older saved
+  values still load), `README.md`, `AGENTS.md`.
+- Validation: `npm run build`; 18/18 unit tests.

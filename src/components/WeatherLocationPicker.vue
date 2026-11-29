@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { z } from 'zod'
-import { loadSavedLocation, type SavedLocation, type WeatherLocation } from '../data/weather'
+import type { SavedLocation, WeatherLocation } from '../data/weather'
 
 /** City search as you type (debounced), Open-Meteo geocoding. The chosen city is saved by the parent. */
 defineProps<{ location: WeatherLocation; source: string; disabled: boolean }>()
@@ -9,13 +9,11 @@ const emit = defineEmits<{ select: [SavedLocation] }>()
 
 const DEBOUNCE_MS = 400
 const query = ref('')
-// Remember the last country code with the saved city, so the next search starts from it
-const country = ref(loadSavedLocation()?.countryCode ?? '')
 const results = ref<SavedLocation[]>([])
 const message = ref('')
 const searching = ref(false)
 const responseSchema = z.object({ results: z.array(z.object({
-  name: z.string(), country: z.string().optional(), country_code: z.string().optional(), admin1: z.string().optional(),
+  name: z.string(), country: z.string().optional(), admin1: z.string().optional(),
   latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180),
 })).optional() })
 
@@ -25,14 +23,8 @@ let inFlight: AbortController | null = null
 async function search() {
   inFlight?.abort()
   const name = query.value.trim()
-  const code = country.value.trim().toUpperCase()
   message.value = ''
   if (name.length < 2) { results.value = []; searching.value = false; return }
-  if (code && !/^[A-Z]{2}$/.test(code)) {
-    results.value = []; searching.value = false
-    if (code.length === 2) message.value = 'Enter a two-letter country code, such as LV.'
-    return
-  }
   const controller = new AbortController()
   inFlight = controller
   searching.value = true
@@ -40,7 +32,6 @@ async function search() {
   const timeout = setTimeout(() => { timedOut = true; controller.abort() }, 8000)
   try {
     const params = new URLSearchParams({ name, count: '10', language: 'en', format: 'json' })
-    if (code) params.set('countryCode', code)
     const response = await fetch(`https://geocoding-api.open-meteo.com/v1/search?${params}`, { signal: controller.signal })
     if (!response.ok) throw new Error('Search unavailable')
     const data = responseSchema.parse(await response.json())
@@ -48,7 +39,6 @@ async function search() {
     results.value = (data.results ?? []).map(item => ({
       name: [item.name, item.admin1, item.country].filter(Boolean).join(', '),
       latitude: item.latitude, longitude: item.longitude,
-      ...(item.country_code && /^[A-Z]{2}$/i.test(item.country_code) ? { countryCode: item.country_code.toUpperCase() } : {}),
     }))
     if (!results.value.length) message.value = 'No matching locations found.'
   } catch {
@@ -61,7 +51,7 @@ async function search() {
 }
 
 // Search while typing, after a short pause
-watch([query, country], () => {
+watch(query, () => {
   clearTimeout(timer)
   timer = setTimeout(() => void search(), DEBOUNCE_MS)
 })
@@ -88,9 +78,6 @@ function choose(location: SavedLocation) {
     <form class="mt-3 flex flex-wrap gap-2" @submit.prevent="searchNow">
       <label class="min-w-32 flex-1 text-xs text-zinc-400">Town or city
         <input v-model="query" :disabled="disabled" autocomplete="off" class="mt-1 block w-full rounded-lg border border-zinc-700 bg-zinc-950 p-2 text-sm text-zinc-100" placeholder="Start typing, e.g. Rīga" />
-      </label>
-      <label class="w-24 text-xs text-zinc-400">Country code
-        <input v-model="country" :disabled="disabled" maxlength="2" autocomplete="off" class="mt-1 block w-full rounded-lg border border-zinc-700 bg-zinc-950 p-2 text-sm uppercase text-zinc-100" placeholder="e.g. LV" />
       </label>
     </form>
     <p class="mt-2 text-xs text-zinc-500">Search text and selected coordinates are sent to Open-Meteo. Your chosen city is saved in this browser. Forecast times use your device time zone; the AI receives the weather, not the location.</p>

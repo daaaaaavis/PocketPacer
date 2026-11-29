@@ -25,7 +25,6 @@ const SavedLocation = z.object({
   name: z.string().min(1).max(200),
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
-  countryCode: z.string().regex(/^[A-Z]{2}$/).optional(),
 })
 export type SavedLocation = z.infer<typeof SavedLocation>
 
