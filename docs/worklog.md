@@ -560,3 +560,19 @@ Read it only when you need history: current rules, decisions and milestones live
   in the note. Not saved; resets with a new answer.
 - Validation: `npm run build`; 21/21 unit tests; jiti check on demo rest days (reasons, 4–4.5 km, storm and
   illness blocks); screenshot of the tone select. Not yet tried against a real model answer.
+
+## 2026-11-29 — Security review of both repos (Claude Code)
+- Web: no HTML sinks (`v-html`, `innerHTML`, `eval`), no logging outside the dev eval, outbound calls only to
+  Open-Meteo (encoded with `URLSearchParams`) and the own relay; imports re-validated with Zod; Firebase config
+  read per variable, debug token dev-only; `npm audit --omit=dev`: only the known Node-only gRPC/Firestore
+  chain (not in the bundle). Relay: allowlist, `..`/`//` blocked, fixed host, two headers forwarded.
+- Fixed: relay responses now carry `nosniff` and `Content-Security-Policy: default-src 'none'; sandbox` (a Garmin
+  HTML error page can't run on our origin), and an unparsable `Origin` ("null") is refused instead of throwing.
+  `vercel.json` adds site-wide `nosniff`, `Referrer-Policy`, `X-Frame-Options: DENY`, `Permissions-Policy`.
+- Android (Kondors/PocketPacer-Android at 4e7c373): `allowBackup=false` + extraction rules exclude all data,
+  cleartext off, only the launcher activity exported, no `Log`/`println`; Garmin calls HTTPS-only to the fixed
+  host, redirects off, no caching, 10 MB cap, generic errors; key/token in memory only; debug App Check only in
+  the debug source set, Play Integrity in release; CI has read-only permissions and no secrets. Kondors's
+  history rewrite verified: 13 commits, no old values, only no-reply emails, demo.json identical to the web's.
+- Not checkable from code: App Check enforcement, API key restrictions and budget alerts (consoles).
+- Validation: 23/23 unit tests (2 new relay tests), `npm run build`.

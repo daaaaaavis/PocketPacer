@@ -23,11 +23,28 @@ const GET_PREFIXES = [
   'biometric-service/heartRateZones/v2',
 ]
 
-/** Tells the app a relay answered (see RELAY_HEADER in src/data/garminFetch.ts) */
-const RELAY = { 'X-PocketPacer-Relay': 'vercel' }
+/**
+ * On every relay response: tells the app a relay answered (see RELAY_HEADER in src/data/garminFetch.ts),
+ * and makes sure whatever Garmin returns (even an HTML error page) can never run as a page on our site.
+ */
+const RELAY = {
+  'X-PocketPacer-Relay': 'vercel',
+  'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
+  'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; sandbox",
+}
 
-const deny = (status: number, message: string) =>
-  Response.json({ error: message }, { status, headers: { 'Cache-Control': 'no-store', ...RELAY } })
+const deny = (status: number, message: string) => Response.json({ error: message }, { status, headers: RELAY })
+
+/** Same site only. A present but unparsable Origin (e.g. "null" from a sandboxed frame) is refused. */
+function sameOrigin(origin: string | null, host: string): boolean {
+  if (!origin) return true // same-origin GETs carry no Origin header
+  try {
+    return new URL(origin).host === host
+  } catch {
+    return false
+  }
+}
 
 /** The Garmin path and query, from the rewrite (?path=...) or directly from the URL */
 export function garminTarget(requestUrl: string): { path: string; query: string } {
@@ -53,8 +70,7 @@ export default {
     const url = new URL(request.url)
 
     // Own site only: browsers send Origin on POST and on cross-site requests
-    const origin = request.headers.get('origin')
-    if (origin && new URL(origin).host !== url.host) return deny(403, 'Not allowed from this site.')
+    if (!sameOrigin(request.headers.get('origin'), url.host)) return deny(403, 'Not allowed from this site.')
 
     const { path, query } = garminTarget(request.url)
     if (!isAllowed(request.method, path)) return deny(404, 'Unknown Garmin endpoint.')
@@ -75,7 +91,6 @@ export default {
       status: upstream.status,
       headers: {
         'Content-Type': upstream.headers.get('content-type') ?? 'application/json',
-        'Cache-Control': 'no-store',
         ...RELAY,
       },
     })

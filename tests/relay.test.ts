@@ -39,6 +39,29 @@ test('requests from other sites are refused before anything is forwarded', async
   }
 })
 
+test('an unparsable Origin ("null") is refused, not a crash', async () => {
+  const res = await relay.fetch(new Request(`https://app.example/api/garmin?path=${TOKEN}`, {
+    method: 'POST', headers: { Origin: 'null', Authorization: 'ApiKey x' },
+  }))
+  assert.equal(res.status, 403)
+  assert.equal(res.headers.get('x-content-type-options'), 'nosniff')
+})
+
+test('a Garmin HTML error page can never run as a page on our site', async () => {
+  const realFetch = globalThis.fetch
+  globalThis.fetch = (async () => new Response('<html><script>x</script></html>', {
+    status: 403, headers: { 'content-type': 'text/html' },
+  })) as typeof fetch
+  try {
+    const res = await relay.fetch(new Request('https://app.example/api/garmin?path=sleep-service/sleep/dailySleepSummariesByDate'))
+    assert.equal(res.status, 403)
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff')
+    assert.match(res.headers.get('content-security-policy') ?? '', /default-src 'none'.*sandbox/)
+  } finally {
+    globalThis.fetch = realFetch
+  }
+})
+
 test('forwards only Authorization and Accept, and is never cached', async () => {
   let seen: { url: string; headers: Headers; method: string } | null = null
   const realFetch = globalThis.fetch
