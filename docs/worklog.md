@@ -491,3 +491,10 @@ Read it only when you need history: current rules, decisions and milestones live
   region and country names), `src/data/weather.ts` (saved city no longer stores a country code; older saved
   values still load), `README.md`, `AGENTS.md`.
 - Validation: `npm run build`; 18/18 unit tests.
+
+## 2026-11-29 — Debug details only on the dev server (Claude Code)
+- Files: `src/components/AfterAiCard.vue` (Debug block behind `import.meta.env.DEV`), `README.md`.
+- [x] The live site no longer shows the Debug block (limits, raw answers, model input, system prompt) under
+  AI answers; `npm run dev` still does. The safety notes that matter to users ("written by the app",
+  source badge) stay. The block's template remains in the bundle but never renders in production.
+- Validation: `npm run build`.

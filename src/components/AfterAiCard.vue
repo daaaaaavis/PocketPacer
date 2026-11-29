@@ -6,9 +6,12 @@ import type { BasePlan, SessionType } from '../plan/basePlan'
 import type { Session } from '../plan/safety'
 import SourceBadge from './SourceBadge.vue'
 
-/** "After AI" block: the final session, plus debug details of how it came about. */
+/** "After AI" block: the final session, plus (dev server only) debug details of how it came about. */
 /** route: where the running request is expected to run (null when idle) */
 const props = defineProps<{ plan: BasePlan; result: AdjustResult | null; savedAt: string | null; route: AiRoute | null }>()
+
+// Debug details only on `npm run dev`; production builds leave them out
+const showDebug = import.meta.env.DEV
 
 const TITLES: Record<SessionType, string> = {
   rest: 'Rest day',
@@ -85,8 +88,8 @@ function pretty(text: string | null) {
       <p class="mt-2 text-sm text-zinc-100">{{ result.session.reason }}</p>
       <p v-if="result.reasonByCode" class="mt-2 text-xs text-zinc-400">The AI's wording could not be used, so this explanation was written by the app and may not match your selected tone.</p>
 
-      <!-- Debug -->
-      <div class="mt-4 space-y-2 border-t border-zinc-800 pt-3 text-xs">
+      <!-- Debug (dev server only) -->
+      <div v-if="showDebug" class="mt-4 space-y-2 border-t border-zinc-800 pt-3 text-xs">
         <p class="font-medium uppercase tracking-wide text-zinc-500">Debug</p>
 
         <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-zinc-400">

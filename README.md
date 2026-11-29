@@ -20,8 +20,8 @@ so you don't need a Garmin account or any login.
 3. Pick how you feel (Great / OK / Tired / Sore). Optionally add a note such as "only have 30 minutes" or
    "left calf feels tight".
 4. Tap **Adjust with AI**. The adjusted session appears with a one-sentence reason and a badge showing
-   whether it ran **On-device** or in the **Cloud**. The debug section shows exactly what the model
-   saw and answered.
+   whether it ran **On-device** or in the **Cloud**. When running locally (`npm run dev`), a debug
+   section also shows exactly what the model saw and answered.
 5. **Data** shows the history behind it: trend charts plus activities, sleep, recovery and daily stats.
 
 For on-device AI, use desktop Chrome 139+ on supported hardware (see [On-device AI](#on-device-ai-optional)).
