@@ -608,3 +608,22 @@ Read it only when you need history: current rules, decisions and milestones live
   long 14.5 km (Sat/Sun), midday/evening 7–13 km; Great 8.5–14.5 km, Tired 5–12 km or rest, Sore ≤ 4.5–7 km
   or rest. README (judges' note, refresh steps), `docs/garmin-data.md`, AGENTS.md updated.
 - Validation: `npm run build`; 23/23 unit tests. Android needs the new `demo.json` (Kondors).
+
+
+## 2026-11-29 — Local web workspace privacy cleanup
+
+- Fast-forwarded the active web checkout and updated the secondary checkout to
+  the rewritten main. Verified a private bundle of the previous local refs and
+  stash before changes; legacy branches and stash remain private and must not
+  be pushed. Removed an old generated dist and three stale preview screenshots,
+  then rebuilt dist. Preserved local configuration and unrelated files.
+- Validation: 23 tests and the production build pass. Main history no longer
+  includes the checked old demo marker or Gmail author/committer addresses.
+  The private backup and old local refs still contain the prior history.
+## 2026-11-30 — Match Android tone labels
+
+- Updated the web Options menu to display Supportive, Matter-of-fact, Firm and
+  Cheeky (Explicit), matching Android. Existing stored tone values and their
+  AI instructions remain compatible. Local preview only, pending owner review.
+- Validation: production build passes; existing tone selections remain mapped
+  to their original values. No push or deployment.
