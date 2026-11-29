@@ -11,8 +11,8 @@ lives in a separate repository: [PocketPacer-Android](https://github.com/Kondors
 
 ## Try it (no account needed)
 
-The app runs in **demo mode** by default, on 12 weeks of anonymised data from a real runner's watch,
-so you don't need a Garmin account or any login.
+The app runs in **demo mode** by default, on 12 weeks of sample data derived from a real runner's watch
+(anonymised, with the health values altered), so you don't need a Garmin account or any login.
 
 1. Open the live site, or run it locally (see [Setup](#setup)).
 2. **Today** shows the planned session, computed from the training history, with the reasons and the
@@ -112,12 +112,13 @@ app offers the model download when Chrome reports it as downloadable.
 
 ### Your own Garmin data (optional, developers only)
 
-The demo data was produced by two local scripts using the read-only Garmin Connect Personal API. Put your
+The demo data was produced by local scripts using the read-only Garmin Connect Personal API. Put your
 key in `.env.garmin.local` (gitignored) as `GARMIN_API_KEY=...`, then:
 
 ```sh
 node --env-file=.env.garmin.local scripts/garmin-export.mjs   # raw data into gitignored garmin-raw/
 node --experimental-strip-types scripts/garmin-anonymise.mjs # anonymised src/data/demo.json
+node scripts/demo-alter.mjs                                   # alter the health values (once)
 ```
 
 Check the output before committing it (see [docs/garmin-data.md](docs/garmin-data.md)).
@@ -156,4 +157,8 @@ everything except the Garmin import, which needs the relay.
 
 ## License
 
-[Apache 2.0](LICENSE)
+Copyright 2026 Pocket Pacer contributors. Licensed under the [Apache License 2.0](LICENSE); see also
+[NOTICE](NOTICE). The demo data in `src/data/demo.json` is covered by the same license.
+
+Provider names (Garmin, Strava) are trademarks of their owners and are used only to describe compatibility;
+Pocket Pacer is not affiliated with or endorsed by them.

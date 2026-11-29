@@ -49,8 +49,9 @@ Before a run, the user sees "Today's run":
 - **Recommendation baseline:** the Data page and Trends charts use the validated loader in
   `src/data/demo.ts`. Build recommendation inputs from this same dataset, with consistent units and
   explicitly labelled time windows (calendar weeks versus rolling periods).
-- **Demo mode (default):** bundled, anonymised sample JSON (from our own Garmin accounts). Judges use this.
-  Format, endpoints and what is stripped: [docs/garmin-data.md](docs/garmin-data.md).
+- **Demo mode (default):** bundled sample JSON from our own Garmin accounts, anonymised and then with its
+  health values altered (`scripts/demo-alter.mjs`, fixed seed). Judges use this. Never commit unaltered
+  personal values. Format, endpoints and what is stripped: [docs/garmin-data.md](docs/garmin-data.md).
 - **Optional:** our own data via the Garmin Connect Personal API (personal use, read-only). The key is
   exchanged for a 24h access token (no refresh). Keep it as a local dev script that writes the JSON;
   never ship the key.
@@ -156,19 +157,18 @@ Before a run, the user sees "Today's run":
 7. [x] "Connect your data" (plan and reasoning: [docs/integrations-plan.md](docs/integrations-plan.md)):
    - [x] 7a. Switchable data source (demo or imported) for Today, Data and the AI step (`src/data/source.ts`).
    - [x] 7b. Shared Garmin conversion + anonymisation (`src/data/garminConvert.ts`), used by the browser import
-     and `scripts/garmin-anonymise.mjs` (reproduces `demo.json` byte for byte).
+     and `scripts/garmin-anonymise.mjs` (reproduces the pre-alteration `demo.json` byte for byte).
    - [x] 7c. Connect page (`/connect`): Demo (default), Garmin (personal API key workaround), Strava (not available:
      its API terms forbid AI processing). Plain names, no logos, "not affiliated / no official integration" note.
    - [x] 7d. Garmin import via `/api/garmin/...` (`src/data/garminFetch.ts`): Vite dev-server proxy locally; key
      kept in memory only. Verified with a real key by the owner (2026-11-22).
-8. [ ] Move hosting to Vercel (same plan doc):
+8. [x] Move hosting to Vercel (same plan doc):
    - [x] 8a. `vercel.json` + `api/garmin.ts` relay (Garmin paths only, own-origin only, no key storage or logs).
      Unit-tested; routing confirmed live (2026-11-29).
    - [x] 8b. Owner: Vercel account + login, the seven `VITE_*` env vars (production), and
      `pocketpacer.vercel.app` added to the reCAPTCHA Enterprise key's domains.
-   - [ ] 8c. Deployed to https://pocketpacer.vercel.app and README/Stack updated; cloud AI with App Check
-     verified live by the owner (2026-11-29). Still to verify live: on-device (desktop Chrome) and a
-     real-key Garmin import.
+   - [x] 8c. Deployed to https://pocketpacer.vercel.app and README/Stack updated. Verified live by the owner
+     (2026-11-29): cloud AI with App Check, on-device AI in desktop Chrome, and a real-key Garmin import.
 
 Keep this checklist up to date as milestones are completed.
 
@@ -196,11 +196,11 @@ Keep this checklist up to date as milestones are completed.
 ## Commands
 - `npm run dev`: local dev server (http://localhost:5173)
 - `npm run build`: type-check + production build to `dist/`
-- `node --experimental-strip-types --test tests/timing.test.ts tests/rebase.test.ts tests/relay.test.ts tests/weekly.test.ts`: unit
+- `node --experimental-strip-types --test tests/timing.test.ts tests/rebase.test.ts tests/relay.test.ts tests/weekly.test.ts tests/weather-location.test.ts`: unit
   tests (Node 22; pass the files, not the folder)
 - `npx firebase-tools@latest deploy --only hosting`: deploy (after `firebase login`)
-- `node --env-file=.env.garmin.local scripts/garmin-export.mjs && node --experimental-strip-types scripts/garmin-anonymise.mjs`:
-  refresh the demo data from your own Garmin account (key in gitignored `.env.garmin.local`)
+- `node --env-file=.env.garmin.local scripts/garmin-export.mjs && node --experimental-strip-types scripts/garmin-anonymise.mjs && node scripts/demo-alter.mjs`:
+  refresh the demo data from your own Garmin account (key in gitignored `.env.garmin.local`), then alter it
 - AI evaluation (dev server, desktop Chrome console):
   `const { runEval } = await import('/src/dev/evalAdjust.ts'); const r = await runEval({ days: 6 }); console.table(r.rows)`
   (add `allowCloud: 'cloud-only'` to test the cloud model)

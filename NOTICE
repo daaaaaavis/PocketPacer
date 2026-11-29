@@ -1,0 +1,10 @@
+Pocket Pacer
+Copyright 2026 Pocket Pacer contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The demo data (src/data/demo.json) is derived from one contributor's own Garmin watch export: anonymised
+(scripts/garmin-anonymise.mjs) and with its health values altered (scripts/demo-alter.mjs).
+
+A native Android version is a separate project:
+https://github.com/Kondors/PocketPacer-Android

@@ -505,3 +505,24 @@ Read it only when you need history: current rules, decisions and milestones live
   removed; slot passed to the card).
 - Validation: `npm run build`; 18/18 unit tests; desktop screenshot of a production build (with the Firebase
   web config) shows one input card and the plan card still following the chosen slot.
+
+## 2026-11-29 — Milestone 8 done; licence and demo-data review before going public (Claude Code)
+- [x] 8c: the owner verified on-device AI in desktop Chrome and a real-key Garmin import on the live site
+  (cloud AI was verified earlier). Milestone 8 ticked.
+- Licence: `package.json` gets `"license": "Apache-2.0"`; new `NOTICE` (copyright, demo-data origin, Android
+  repo); README licence section with the copyright line and a trademark note. `LICENSE` was already the full
+  Apache 2.0 text. Runtime dependencies: Firebase (Apache-2.0), Vue, Vue Router, Zod (MIT).
+- Repo review (files and full history, web and Android): no API keys, tokens, Firebase config, signing keys,
+  raw exports or `.env` files ever committed; long base64 matches are `package-lock.json` hashes. Personal
+  data left: commit author emails, and the real health values in `demo.json` (also in history).
+- [x] New `scripts/demo-alter.mjs` (fixed seed 0x5eed202d): HR via one transform (max 198 → 194, zones
+  follow), HRV and baseline ×1.12, VO2 max −2.3, runs ±6 % distance and 4 % slower pace, start hours ±1 h in
+  the same time of day (25 of 34 moved), sleep/steps/stress/Body Battery/calories jittered. Refuses to run
+  twice. The seed was picked from 200 so day-by-day plans and recovery verdicts match the original on 20 of
+  21 days, including today (easy 3.5 km; HRV and resting HR concerns).
+- `docs/garmin-data.md`: pipeline step, altered sample values, exact export date removed (with relative days
+  it would date every record). README, AGENTS.md updated.
+- Validation: `npm run build`; 21/21 unit tests (incl. `weather-location.test.ts`, now in the documented
+  command); behaviour diff of 21 days before/after.
+- Remaining: rewrite history in both repos so old `demo.json` / `docs/garmin-data.md` versions are replaced
+  (and optionally author emails); copy the new `demo.json` and NOTICE wording into the Android repo.
