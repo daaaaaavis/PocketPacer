@@ -110,17 +110,21 @@ Before a run, the user sees "Today's run":
   (localStorage, validated with the demo schema). Imports carry `anchorDate` and are re-dated so day 0
   is today (`src/data/rebase.ts`); "last night" values only count if they are from today. Views read
   `activeData.value` once; `App.vue` re-mounts the page when the source changes.
-- **Hosting moves to Vercel** (free Hobby plan: static site + `/api` functions, no card). A relay on
-  Firebase would need the paid Blaze plan; Firebase AI Logic, App Check, Auth and Firestore keep working
-  from any domain.
+- **Hosted on Vercel** (free Hobby plan: static site + `/api` functions, no card), project `pocketpacer`,
+  GitHub-connected (pushes to `main` deploy to production). A relay on Firebase would need the paid Blaze
+  plan. Deploy with the CLI only from a clean checkout so `.env*` and `garmin-raw/` are never uploaded.
+- **Android app** is a separate repo, [Kondors/PocketPacer-Android](https://github.com/Kondors/PocketPacer-Android)
+  (Kotlin + Compose, Firebase AI Logic on-device first). Its sideloaded APK has no cloud path (Play Integrity
+  needs Play Console), so the website is where judges test cloud fallback.
 
 ## Stack
-- Vue 3 + Vite + TypeScript, Tailwind CSS v4, Vue Router, Zod. Firebase Hosting today; moving to Vercel
-  (milestone 8).
+- Vue 3 + Vite + TypeScript, Tailwind CSS v4, Vue Router, Zod. Hosted on Vercel; the old Firebase
+  Hosting site is a fallback.
 - Firebase: AI Logic (Gemini Developer API backend), App Check (reCAPTCHA Enterprise),
   Authentication (anonymous), Firestore for saving check-ins and results.
 - Mobile-first, dark UI, accent colour `#C8F55A` (Tailwind token `accent`).
-- Firebase project: `pocketpacer-b4e48`. Live: https://pocketpacer-b4e48.web.app
+- Firebase project: `pocketpacer-b4e48`. Live: https://pocketpacer.vercel.app (old: https://pocketpacer-b4e48.web.app,
+  still Milestone 1).
 
 ## Milestones
 1. [x] Firebase project setup, App Check, hosting, "hello world" AI call (on-device + cloud fallback).
@@ -144,21 +148,21 @@ Before a run, the user sees "Today's run":
 5. [x] README: setup, how Firebase AI Logic is used, demo-mode instructions, license.
 6. [ ] Deploy the current version. Replaced by milestone 8 (hosting moves to Vercel); the old Firebase
    Hosting site still runs Milestone 1.
-7. [ ] "Connect your data" (plan and reasoning: [docs/integrations-plan.md](docs/integrations-plan.md)):
+7. [x] "Connect your data" (plan and reasoning: [docs/integrations-plan.md](docs/integrations-plan.md)):
    - [x] 7a. Switchable data source (demo or imported) for Today, Data and the AI step (`src/data/source.ts`).
    - [x] 7b. Shared Garmin conversion + anonymisation (`src/data/garminConvert.ts`), used by the browser import
      and `scripts/garmin-anonymise.mjs` (reproduces `demo.json` byte for byte).
    - [x] 7c. Connect page (`/connect`): Demo (default), Garmin (personal API key workaround), Strava (not available:
      its API terms forbid AI processing). Plain names, no logos, "not affiliated / no official integration" note.
-   - [ ] 7d. Garmin import via `/api/garmin/...` (`src/data/garminFetch.ts`): Vite dev-server proxy locally; key
-     kept in memory only. Built and checked (relay reaches Garmin; pipeline tested on raw export files);
-     still needs one test with a real key by the owner.
+   - [x] 7d. Garmin import via `/api/garmin/...` (`src/data/garminFetch.ts`): Vite dev-server proxy locally; key
+     kept in memory only. Verified with a real key by the owner (2026-11-22).
 8. [ ] Move hosting to Vercel (same plan doc):
    - [x] 8a. `vercel.json` + `api/garmin.ts` relay (Garmin paths only, own-origin only, no key storage or logs).
-     Unit-tested; routing (rewrite vs. the `/api` file) still to confirm on the first preview deploy.
-   - [ ] 8b. Owner: Vercel account + `npx vercel login`; `VITE_*` env vars in Vercel (never the App Check
-     debug token); add the `*.vercel.app` domain to the reCAPTCHA Enterprise key.
-   - [ ] 8c. Deploy (confirm with the owner first); update README and the Stack section.
+     Unit-tested; routing confirmed live (2026-11-29).
+   - [ ] 8b. Owner: Vercel account + login and the seven `VITE_*` env vars (production) are done; still to do:
+     add `pocketpacer.vercel.app` to the reCAPTCHA Enterprise key's domains.
+   - [ ] 8c. Deployed to https://pocketpacer.vercel.app and README/Stack updated; still to verify live:
+     on-device (desktop Chrome), cloud after consent (phone, App Check), and a real-key Garmin import.
 
 Keep this checklist up to date as milestones are completed.
 

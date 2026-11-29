@@ -4,7 +4,10 @@ Adjusts today's planned run to your training, recovery, the weather and how you 
 **Firebase AI Logic hybrid inference**: Gemini Nano on-device in Chrome when available, cloud Gemini
 as an opt-in fallback.
 
-Built for the #BuildHybridAI 2026 hackathon. **Live:** https://pocketpacer-b4e48.web.app
+Built for the #BuildHybridAI 2026 hackathon. **Live:** https://pocketpacer.vercel.app
+
+A native Android version (Kotlin + Jetpack Compose, Gemini Nano through Firebase AI Logic on Android)
+lives in a separate repository: [PocketPacer-Android](https://github.com/Kondors/PocketPacer-Android).
 
 ## Try it (no account needed)
 
@@ -121,11 +124,23 @@ Check the output before committing it (see [docs/garmin-data.md](docs/garmin-dat
 
 ## Deploy
 
+The live site runs on Vercel: the static build plus `api/garmin.ts`, a small relay that forwards only the
+Garmin endpoints the import uses (Garmin blocks direct browser calls). `vercel.json` routes
+`/api/garmin/...` to the relay and everything else to `index.html`.
+
 ```sh
-firebase login
-firebase use --add      # pick your project
-npm run build && firebase deploy --only hosting
+npx vercel login
+npx vercel link                 # once per checkout
+npx vercel deploy --prod        # deploy from a clean checkout (no .env files or garmin-raw/)
 ```
+
+Set the `VITE_FIREBASE_*` and `VITE_RECAPTCHA_ENTERPRISE_SITE_KEY` values from `.env.example` as
+environment variables in the Vercel project. Never add the App Check debug token. Add the production
+domain to the reCAPTCHA Enterprise key's allowed domains, or App Check (and cloud AI) fails there.
+The GitHub repository is connected, so pushes to `main` also deploy to production.
+
+Firebase Hosting (`npm run build && npx firebase-tools@latest deploy --only hosting`) still works for
+everything except the Garmin import, which needs the relay.
 
 ## Project structure
 

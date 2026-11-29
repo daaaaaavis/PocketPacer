@@ -406,6 +406,7 @@ Read it only when you need history: current rules, decisions and milestones live
 - Validation: 15/15 unit tests (relay test checks the header); dev relay returns the header; headless Chrome
   with fake keys: wrong key → "Garmin rejected this API key…", key with "…" → "contains characters…".
   `vite preview` also uses the proxy (Vite reuses `server.proxy`), so it isn't a no-relay case.
+
 ## 2026-11-22 — Recommendation tone prompt
 
 - Updated `src/ai/adjust.ts` to remove the always-supportive coach instruction
@@ -416,3 +417,21 @@ Read it only when you need history: current rules, decisions and milestones live
 - Validation: production build and existing unit tests pass. A live cloud and
   on-device tone comparison remains to be performed; wording is not guaranteed.
   No push or deployment.
+
+## 2026-11-22 — Milestone 7 verified
+- [x] The project owner imported their own data with a real Garmin Personal API key through the local dev
+  relay: works. 7d and milestone 7 ticked. Remaining: milestone 8 (Vercel account and settings, then deploy).
+
+## 2026-11-29 — Vercel deploy (Claude Code)
+- Files: `.gitignore` (ignore `.vercel`; removed the CLI-added `.env*` line, which would have re-ignored
+  `.env.example`), `README.md` (live URL, Android repo link, Vercel deploy section), `AGENTS.md`
+  (hosting/Android decisions, Stack, milestones 7–8), this log.
+- [x] Vercel project `pocketpacer` created and linked (the CLI also connected the GitHub repo, so pushes to
+  `main` deploy to production). The seven `VITE_*` web config values set for Production as Config; the App
+  Check debug token was not added. Deployed from a clean worktree (no `.env*` or `garmin-raw/` uploaded).
+- [x] Live: https://pocketpacer.vercel.app. `/` and `/connect` return 200 (SPA rewrite works);
+  `/api/garmin/<token path>` with a fake key returns Garmin's own `401` with `X-PocketPacer-Relay: vercel`;
+  another site's `Origin` is refused with `403`. So the rewrite reaches the function (open point from 8a).
+- Remaining: owner adds `pocketpacer.vercel.app` to the reCAPTCHA Enterprise key; then verify on-device
+  (desktop Chrome), cloud after consent (phone), and a real-key Garmin import on the live site.
+  Preview env vars not set (preview URLs would also fail App Check).
