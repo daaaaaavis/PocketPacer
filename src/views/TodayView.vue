@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import type { AdjustContext, AdjustResult, CheckIn } from '../ai/adjust'
 import { CHECK_IN_ORDER, clearAll, loadResult, saveResult, type SavedResult } from '../ai/resultCache'
+import type { AiRoute } from '../ai/hybrid'
 import AdjustCard from '../components/AdjustCard.vue'
 import AfterAiCard from '../components/AfterAiCard.vue'
 import CompareCard from '../components/CompareCard.vue'
@@ -21,7 +22,9 @@ const checkIn = ref<CheckIn | null>(null)
 // The slot adjusts for time of day only; the check-in is handled once, by the AI step and safety rules
 const plan = computed(() => planForSlot(basePlan, slot.value))
 const note = ref('')
-const busy = ref(false)
+// Expected AI route while a request runs (null when idle)
+const aiRoute = ref<AiRoute | null>(null)
+const busy = computed(() => aiRoute.value !== null)
 const activityLocation = locationFromActivities(activeData.value.activities)
 const location = ref<WeatherLocation>(activityLocation ?? DEMO_CITY)
 const locationSource = ref(activityLocation ? 'From your latest activity' : 'Demo default: no city in activity data')
@@ -106,9 +109,9 @@ function onResult(result: AdjustResult) {
           :weather="weatherValue"
           :has-saved="!!current"
           @result="onResult"
-          @busy="busy = $event"
+          @busy="aiRoute = $event"
         />
-        <AfterAiCard :plan="plan" :result="busy ? null : current?.result ?? null" :saved-at="current?.savedAt ?? null" :busy="busy" />
+        <AfterAiCard :plan="plan" :result="busy ? null : current?.result ?? null" :saved-at="current?.savedAt ?? null" :route="aiRoute" />
         <CompareCard :rows="all" :current="checkIn" @select="checkIn = $event" @clear="onClear" />
       </div>
     </div>

@@ -439,3 +439,13 @@ Read it only when you need history: current rules, decisions and milestones live
   `401 Firebase App Check token is invalid` (the live bundle's site key and app ID matched `.env.local`, so
   the domain change had not taken effect yet); a few minutes later the owner confirmed cloud AI works on
   the live site. 8b ticked. Still to verify live: on-device in desktop Chrome and a real-key Garmin import.
+
+## 2026-11-29 — Loading message says on-device or cloud (Claude Code)
+- Files: `src/ai/hybrid.ts` (`AiRoute` type), `src/components/AdjustCard.vue` (emits the expected route
+  instead of a boolean), `src/views/TodayView.vue` (`aiRoute`, `busy` derived from it),
+  `src/components/AfterAiCard.vue` (route-specific loading text).
+- [x] While a request runs, After AI shows "Running on this device (Gemini Nano)…" (nothing leaves the
+  device; first answer ~10 s) or "Running in the cloud (Gemini)…" (on-device unavailable, a summary goes to
+  the cloud). The route is predicted from Chrome's model status, matching `PREFER_ON_DEVICE`; the badge on
+  the answer still shows the actual source.
+- Validation: `npm run build` (type-check) and 12/12 unit tests pass. Not yet seen in a browser.

@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { NOTE_MAX_LENGTH, adjustPlan, type AdjustResult, type CheckIn } from '../ai/adjust'
 import { allowCloud, cloudAllowed, revokeCloud } from '../ai/consent'
-import { checkDeviceModel, downloadDeviceModel, type DeviceStatus } from '../ai/hybrid'
+import { checkDeviceModel, downloadDeviceModel, type AiRoute, type DeviceStatus } from '../ai/hybrid'
 import type { Weather } from '../data/weather'
 import type { BasePlan } from '../plan/basePlan'
 import { aiTone } from '../lib/tone'
@@ -15,7 +15,8 @@ import CloudConsentDialog from './CloudConsentDialog.vue'
 const props = defineProps<{ plan: BasePlan; weather: Weather | null; hasSaved: boolean }>()
 const checkIn = defineModel<CheckIn | null>('checkIn', { required: true })
 const note = defineModel<string>('note', { required: true })
-const emit = defineEmits<{ result: [AdjustResult]; busy: [boolean] }>()
+/** busy: where the request is expected to run, or null when idle */
+const emit = defineEmits<{ result: [AdjustResult]; busy: [AiRoute | null] }>()
 
 const CHECK_INS: { id: CheckIn; label: string }[] = [
   { id: 'great', label: 'Great' },
@@ -70,12 +71,14 @@ function adjust() {
 
 async function run() {
   busy.value = true
-  emit('busy', true)
+  // PREFER_ON_DEVICE runs on-device whenever Chrome reports the model as available, otherwise in the
+  // cloud; without consent it is on-device only. The badge on the answer shows the actual source.
+  emit('busy', status.value === 'available' ? 'device' : 'cloud')
   try {
     emit('result', await adjustPlan(props.plan, { checkIn: checkIn.value, note: note.value, weather: props.weather, tone: aiTone.value }, cloudAllowed.value))
   } finally {
     busy.value = false
-    emit('busy', false)
+    emit('busy', null)
   }
 }
 

@@ -15,6 +15,9 @@ const createOptions: LanguageModelCreateOptions = {
 
 export type DeviceStatus = 'unsupported' | 'unavailable' | 'downloadable' | 'downloading' | 'available'
 
+/** Where a request is expected to run, shown while it loads (the answer's badge shows the actual source). */
+export type AiRoute = 'device' | 'cloud'
+
 interface ChromeLanguageModel {
   availability(options?: LanguageModelCreateOptions): Promise<Exclude<DeviceStatus, 'unsupported'>>
 }

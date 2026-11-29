@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { SYSTEM_PROMPT, type AdjustResult } from '../ai/adjust'
+import type { AiRoute } from '../ai/hybrid'
 import type { BasePlan, SessionType } from '../plan/basePlan'
 import type { Session } from '../plan/safety'
 import SourceBadge from './SourceBadge.vue'
 
 /** "After AI" block: the final session, plus debug details of how it came about. */
-const props = defineProps<{ plan: BasePlan; result: AdjustResult | null; savedAt: string | null; busy: boolean }>()
+/** route: where the running request is expected to run (null when idle) */
+const props = defineProps<{ plan: BasePlan; result: AdjustResult | null; savedAt: string | null; route: AiRoute | null }>()
 
 const TITLES: Record<SessionType, string> = {
   rest: 'Rest day',
@@ -50,12 +52,19 @@ function pretty(text: string | null) {
       <span v-else-if="result" class="rounded-full bg-zinc-800 px-2.5 py-1 text-xs text-zinc-400">No AI</span>
     </div>
 
-    <div v-if="busy" class="mt-4 flex items-center gap-3 text-sm text-zinc-400" role="status">
-      <svg class="size-5 animate-spin text-accent motion-reduce:animate-none" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <div v-if="route" class="mt-4 flex items-start gap-3 text-sm text-zinc-400" role="status">
+      <svg class="mt-0.5 size-5 shrink-0 animate-spin text-accent motion-reduce:animate-none" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.2" stroke-width="3" />
         <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
       </svg>
-      Adjusting…
+      <span v-if="route === 'device'">
+        <span class="text-zinc-200">Running on this device</span> (Gemini Nano)…
+        <span class="block text-xs text-zinc-500">Nothing leaves your device. The first answer can take about 10 seconds while the model starts.</span>
+      </span>
+      <span v-else>
+        <span class="text-zinc-200">Running in the cloud</span> (Gemini)…
+        <span class="block text-xs text-zinc-500">On-device AI isn't available here, so a summary of your plan goes to cloud Gemini.</span>
+      </span>
     </div>
     <p v-else-if="!result" class="mt-3 text-sm text-zinc-500">
       Pick how you feel and tap “Adjust with AI”. The adjusted session appears here and is saved, so you can switch check-ins without regenerating.
