@@ -192,8 +192,9 @@ Keep this checklist up to date as milestones are completed.
   both low"). Give it statements with the verdict included, worked examples and narrow limits, and check
   its answers in code. The SDK exposes no on-device temperature, so answers vary between runs.
 - A hung on-device call can block forever: model calls have a 60 s timeout.
-- `npm audit` flags `@grpc/grpc-js` via Firestore: Node-only, not in the browser bundle. Don't run
-  `npm audit fix --force` (it downgrades Firebase to v9, which has no AI Logic).
+- `@grpc/grpc-js` (via Firestore, Node-only, not in the browser bundle) is forced to a patched version
+  with `overrides` in `package.json`; `npm audit` is clean. Drop the override once Firebase ships a fixed
+  version. Never run `npm audit fix --force` (it downgrades Firebase to v9, which has no AI Logic).
 - Headless Chrome (`--headless=new`) has a ~500 px minimum window width: phone-width screenshots need
   an iframe wrapper. It has no on-device model, but the cloud path works there (the dev server supplies
   the App Check debug token); with `--virtual-time-budget` the measured model times are meaningless.

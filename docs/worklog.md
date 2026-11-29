@@ -589,3 +589,11 @@ Read it only when you need history: current rules, decisions and milestones live
   the domain fix); Firestore, Storage and Auth not enabled; web API key restricted to the live site and
   localhost and to the AI Logic, App Check and Installations APIs (cloud verified in Firefox afterwards);
   no billing account, so no costs possible.
+
+## 2026-11-29 — Repo public; security features on; grpc-js alert fixed (Claude Code)
+- The owner made `daaaaaavis/PocketPacer` public and enabled secret scanning, push protection and Dependabot
+  alerts. Checked via the API: public, Apache-2.0 detected, 0 secret-scanning alerts.
+- Dependabot: 2 alerts (high, low) for `@grpc/grpc-js` < 1.13.6, pulled in by `@firebase/firestore`
+  (Node-only, unused). Fixed with `"overrides": {"@grpc/grpc-js": "^1.13.6"}` → 1.14.7; `npm audit` 0
+  vulnerabilities. Fresh-clone install, build and 23/23 tests pass; the browser bundle is byte-identical
+  (`index-CJZpSP5q.js`), so nothing users run changed.
