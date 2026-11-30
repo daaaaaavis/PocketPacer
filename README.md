@@ -16,7 +16,8 @@ lives in a separate repository: [PocketPacer-Android](https://github.com/Kondors
 | **Platforms** | Web (desktop Chrome: Gemini Nano on-device; any browser: cloud fallback) and native Android (Gemini Nano on supported phones) |
 | **Live web app** | https://pocketpacer.vercel.app (demo mode, no account) |
 | **Android** | [Source](https://github.com/Kondors/PocketPacer-Android) · [APK on Releases](https://github.com/Kondors/PocketPacer-Android/releases) |
-| **Demo video** | _link added on submission_ |
+| **Demo video** | [Watch the submitted demo](https://youtu.be/bhYYbBrzgdQ) |
+| **Submission** | [Pocket Pacer on Devpost](https://devpost.com/software/pocketpacer) · Public source repository |
 | **Team** | [@daaaaaavis](https://github.com/daaaaaavis) (web) and [@Kondors](https://github.com/Kondors) (Android) |
 
 **Built during the contest.** All code was written during the submission period: the web app from
@@ -49,7 +50,9 @@ The app runs in **demo mode** by default, on 12 weeks of sample data derived fro
 5. On a planned rest day, a note like "I want to run today" can unlock a short optional run when recovery
    allows it; otherwise the app says why not, and **Run anyway** offers a short easy run as your own choice.
 6. **Data** shows the history behind it: trend charts plus activities, sleep, recovery and daily stats.
-7. **Options** (top right) sets the AI's tone and the weather city.
+7. **Options** (top right) sets the AI's tone and the weather city. The choices are **Supportive**,
+   **Matter-of-fact**, **Firm** and **Cheeky (Explicit)**, matching Android. Tone changes wording,
+   not workout limits.
 
 For on-device AI, use desktop Chrome 139+ on supported hardware (see [On-device AI](#on-device-ai-optional)).
 On phones and other browsers the app asks before using cloud AI.

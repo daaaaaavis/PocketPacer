@@ -636,3 +636,7 @@ Read it only when you need history: current rules, decisions and milestones live
 - Corrected per Kondors's `docs/submission-review.md`: the Android release build now uses reCAPTCHA Enterprise
   App Check (cloud works in the signed APK), not Play Integrity — README App Check bullet and AGENTS.md updated;
   AGENTS.md Stack no longer lists Auth/Firestore as features (neither is enabled).
+
+## 2026-11-30 — Submission links and current tone labels
+
+Updated README with the uploaded demo video, public Devpost submission and actual Options labels: Supportive, Matter-of-fact, Firm and Cheeky (Explicit). No app behavior changed. Reviewed the prose diff and whitespace; no application tests needed. Preserved unrelated text.txt.
