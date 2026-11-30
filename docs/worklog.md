@@ -627,3 +627,12 @@ Read it only when you need history: current rules, decisions and milestones live
   AI instructions remain compatible. Local preview only, pending owner review.
 - Validation: production build passes; existing tone selections remain mapped
   to their original values. No push or deployment.
+
+## 2026-11-30 — Cross-repo check before submission; Android App Check wording (Claude Code)
+- Reviewed both repos. Web: Kondors's tone-label commit (684272d) is live with the new demo day. Android
+  (Kondors/PocketPacer-Android main 59db184): demo.json identical to web, Natural Earth logo path identical,
+  NOTICE updated, stale lines gone, signed v0.2.12 APK + SHA256SUMS released, CI green, no secrets in new
+  commits, history clean (only no-reply emails). Still private; video link pending in both READMEs.
+- Corrected per Kondors's `docs/submission-review.md`: the Android release build now uses reCAPTCHA Enterprise
+  App Check (cloud works in the signed APK), not Play Integrity — README App Check bullet and AGENTS.md updated;
+  AGENTS.md Stack no longer lists Auth/Firestore as features (neither is enabled).

@@ -97,8 +97,8 @@ recovery (HRV, sleep, resting HR) ── statements with verdicts ────�
     back to the plan.
   - A model call times out after 60 s.
 - **Source badge:** every result shows whether it came from on-device or cloud.
-- **App Check** is enforced for Firebase AI Logic: reCAPTCHA Enterprise on the web, Play Integrity in the
-  Android release build; debug tokens only in development.
+- **App Check** is enforced for Firebase AI Logic: reCAPTCHA Enterprise on the web and in the Android release
+  build (the signed APK works outside Google Play); debug tokens only in development.
 - **Android** uses the native Firebase AI Logic SDK: Gemini Nano on-device first, and with consent a
   cloud attempt if the on-device answer fails (see the Android repo's README).
 

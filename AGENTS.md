@@ -126,14 +126,16 @@ Before a run, the user sees "Today's run":
   GitHub-connected (pushes to `main` deploy to production). A relay on Firebase would need the paid Blaze
   plan. Deploy with the CLI only from a clean checkout so `.env*` and `garmin-raw/` are never uploaded.
 - **Android app** is a separate repo, [Kondors/PocketPacer-Android](https://github.com/Kondors/PocketPacer-Android)
-  (Kotlin + Compose, Firebase AI Logic on-device first). Its sideloaded APK has no cloud path (Play Integrity
-  needs Play Console), so the website is where judges test cloud fallback.
+  (Kotlin + Compose, Firebase AI Logic on-device first). Its signed release APK supports consented cloud
+  fallback through reCAPTCHA Enterprise App Check (release build; debug provider only in development), so
+  judges can test both paths in the APK as well as on the website.
 
 ## Stack
 - Vue 3 + Vite + TypeScript, Tailwind CSS v4, Vue Router, Zod. Hosted on Vercel; the old Firebase
   Hosting site is a fallback.
-- Firebase: AI Logic (Gemini Developer API backend), App Check (reCAPTCHA Enterprise),
-  Authentication (anonymous), Firestore for saving check-ins and results.
+- Firebase: AI Logic (Gemini Developer API backend) and App Check (reCAPTCHA Enterprise), both in use.
+  Authentication and Firestore are not enabled: check-ins and AI answers stay in the browser (localStorage).
+  Saving them across devices is a possible later step, not a current feature.
 - Mobile-first, dark UI, accent colour `#C8F55A` (Tailwind token `accent`).
 - Firebase project: `pocketpacer-b4e48`. Live: https://pocketpacer.vercel.app (old: https://pocketpacer-b4e48.web.app,
   still Milestone 1).
